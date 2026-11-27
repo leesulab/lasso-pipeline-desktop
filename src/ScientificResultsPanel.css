@@ -1441,3 +1441,177 @@ button:hover {
   border-color: #14b8a6;
   background: #ccfbf1;
 }
+
+.scientific-image-expand {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 8px;
+  padding: 7px 9px;
+  background: rgb(15 23 42 / 82%);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 750;
+  backdrop-filter: blur(5px);
+}
+
+.scientific-image-expand:hover {
+  background: #0f766e;
+}
+
+.scientific-image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.scientific-image-lightbox > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #334155;
+  padding: 12px 16px;
+  background: #111827;
+}
+
+.scientific-image-lightbox > header > div:first-child {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.scientific-image-lightbox > header strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.scientific-image-lightbox > header span {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.scientific-image-lightbox-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scientific-image-lightbox-actions button,
+.scientific-image-lightbox-actions a {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 7px 9px;
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.scientific-image-lightbox-actions
+button:hover:not(:disabled),
+.scientific-image-lightbox-actions a:hover {
+  border-color: #2dd4bf;
+  background: #0f766e;
+}
+
+.scientific-image-lightbox-actions
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.scientific-image-lightbox-canvas {
+  min-height: 0;
+  overflow: auto;
+  padding: 22px;
+  background:
+    linear-gradient(
+      45deg,
+      #111827 25%,
+      transparent 25%
+    ),
+    linear-gradient(
+      -45deg,
+      #111827 25%,
+      transparent 25%
+    ),
+    linear-gradient(
+      45deg,
+      transparent 75%,
+      #111827 75%
+    ),
+    linear-gradient(
+      -45deg,
+      transparent 75%,
+      #111827 75%
+    );
+  background-color: #1e293b;
+  background-size: 26px 26px;
+  background-position:
+    0 0,
+    0 13px,
+    13px -13px,
+    -13px 0;
+}
+
+.scientific-image-lightbox-stage {
+  min-width: 25%;
+  margin: 0 auto;
+}
+
+.scientific-image-lightbox-canvas img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  min-width: 0;
+  margin: 0;
+  object-fit: initial;
+  background: #ffffff;
+  box-shadow:
+    0 14px 50px rgb(0 0 0 / 35%);
+  user-select: none;
+}
+
+.scientific-image-lightbox > footer {
+  border-top: 1px solid #334155;
+  padding: 8px 16px;
+  background: #111827;
+  color: #94a3b8;
+  font-size: 10px;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .scientific-image-lightbox > header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .scientific-image-lightbox-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.scientific-image-preview {
+  position: relative;
+}

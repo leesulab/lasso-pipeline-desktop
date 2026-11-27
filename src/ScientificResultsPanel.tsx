@@ -131,6 +131,7 @@ function ResultCards({
               backendStatus={backendStatus}
               jobId={jobId}
               result={result}
+              onExport={onExport}
             />
           )}
 

@@ -8,17 +8,24 @@ import {
   type PipelineResultEntry,
 } from "./api";
 import type { BackendStatus } from "./backend";
+import {
+  ScientificImageLightbox,
+} from "./ScientificImageLightbox";
 
 type ScientificImagePreviewProps = {
   backendStatus: BackendStatus;
   jobId: string;
   result: PipelineResultEntry;
+  onExport: (
+    relativePath: string,
+  ) => Promise<void>;
 };
 
 export function ScientificImagePreview({
   backendStatus,
   jobId,
   result,
+  onExport,
 }: ScientificImagePreviewProps) {
   const containerRef =
     useRef<HTMLDivElement | null>(null);
@@ -113,6 +120,14 @@ export function ScientificImagePreview({
     visible,
   ]);
 
+  const pathParts = result.relativePath
+    .split("/")
+    .filter(Boolean);
+
+  const filename =
+    pathParts[pathParts.length - 1] ??
+    `${result.id}.${result.format}`;
+
   return (
     <div
       ref={containerRef}
@@ -133,11 +148,22 @@ export function ScientificImagePreview({
       )}
 
       {imageUrl && (
-        <img
-          src={imageUrl}
-          alt={result.title}
-          loading="lazy"
-        />
+        <>
+          <img
+            src={imageUrl}
+            alt={result.title}
+            loading="lazy"
+          />
+
+          <ScientificImageLightbox
+            imageUrl={imageUrl}
+            title={result.title}
+            filename={filename}
+            onExport={() =>
+              onExport(result.relativePath)
+            }
+          />
+        </>
       )}
     </div>
   );
