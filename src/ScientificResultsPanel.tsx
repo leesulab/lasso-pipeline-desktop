@@ -22,6 +22,9 @@ import {
   ScientificImagePreview,
 } from "./ScientificImagePreview";
 import {
+  ScientificHtmlPreview,
+} from "./ScientificHtmlPreview";
+import {
   ScientificTextPreview,
 } from "./ScientificTextPreview";
 import {
@@ -132,6 +135,15 @@ function ResultCards({
               jobId={jobId}
               result={result}
               onExport={onExport}
+            />
+          )}
+
+          {result.kind === "html" && (
+            <ScientificHtmlPreview
+              backendStatus={backendStatus}
+              jobId={jobId}
+              result={result}
+              onOpen={onOpen}
             />
           )}
 
