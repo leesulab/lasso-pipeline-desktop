@@ -36,11 +36,15 @@ import {
 import {
   SampleScatterAnalysis,
 } from "./SampleScatterAnalysis";
+import {
+  SampleComparisonPanel,
+} from "./SampleComparisonPanel";
 import { formatFileSize } from "./usePipelineFiles";
 import "./ScientificResultsPanel.css";
 
 type ResultTab =
   | "summary"
+  | "comparison"
   | "visualizations"
   | "tables"
   | "reports";
@@ -270,6 +274,12 @@ export function ScientificResultsPanel({
   const tabs: Array<{ id: ResultTab; label: string; count: number }> = [
     { id: "summary", label: "Synthèse", count: results.length },
     {
+      id: "comparison",
+      label: "Comparaison",
+      count:
+        identificationSummary?.sampleCount ?? 0,
+    },
+    {
       id: "visualizations",
       label: "Visualisations",
       count: visualizations.length,
@@ -393,6 +403,21 @@ export function ScientificResultsPanel({
               )}
             </div>
           </div>
+        )}
+
+        {activeTab === "comparison" && (
+          <SampleComparisonPanel
+            summary={identificationSummary}
+            loading={identificationSummaryLoading}
+            unavailable={
+              identificationSummaryUnavailable
+            }
+            error={identificationSummaryError}
+            onShowFilteredFeatures={(filters) => {
+              setRequestedFeatureFilters(filters);
+              setActiveTab("tables");
+            }}
+          />
         )}
 
         {activeTab === "visualizations" && (
