@@ -1077,6 +1077,91 @@ async fn export_pipeline_table_view_csv(
 }
 
 #[tauri::command]
+async fn write_generated_png(destination_path: String, png_bytes: Vec<u8>) -> Result<u64, String> {
+    const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
+    const MAX_PNG_BYTES: usize = 50 * 1024 * 1024;
+
+    if png_bytes.is_empty() {
+        return Err("L’image PNG générée est vide.".to_string());
+    }
+
+    if png_bytes.len() > MAX_PNG_BYTES {
+        return Err("L’image PNG dépasse la limite de 50 Mo.".to_string());
+    }
+
+    if !png_bytes.starts_with(PNG_SIGNATURE) {
+        return Err("Les données reçues ne constituent pas ".to_string() + "un fichier PNG valide.");
+    }
+
+    let destination_file = PathBuf::from(destination_path);
+
+    if destination_file.as_os_str().is_empty() {
+        return Err("La destination d’export est vide.".to_string());
+    }
+
+    let extension_is_png = destination_file
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(|extension| extension.eq_ignore_ascii_case("png"))
+        .unwrap_or(false);
+
+    if !extension_is_png {
+        return Err("Le fichier d’export doit porter ".to_string() + "l’extension .png.");
+    }
+
+    let parent_directory = destination_file
+        .parent()
+        .ok_or_else(|| "Le dossier de destination est invalide.".to_string())?;
+
+    tokio::fs::create_dir_all(parent_directory)
+        .await
+        .map_err(|error| {
+            format!(
+                "Impossible de créer le dossier {} : {error}",
+                parent_directory.display()
+            )
+        })?;
+
+    let destination_name = destination_file
+        .file_name()
+        .and_then(|value| value.to_str())
+        .ok_or_else(|| "Le nom du fichier PNG est invalide.".to_string())?;
+
+    let temporary_file = parent_directory.join(format!(".{destination_name}.exporting"));
+
+    if let Err(error) = tokio::fs::write(&temporary_file, &png_bytes).await {
+        let _ = tokio::fs::remove_file(&temporary_file).await;
+
+        return Err(format!(
+            "Impossible d’écrire l’image temporaire {} : {error}",
+            temporary_file.display()
+        ));
+    }
+
+    if destination_file.exists() {
+        if let Err(error) = tokio::fs::remove_file(&destination_file).await {
+            let _ = tokio::fs::remove_file(&temporary_file).await;
+
+            return Err(format!(
+                "Impossible de remplacer {} : {error}",
+                destination_file.display()
+            ));
+        }
+    }
+
+    if let Err(error) = tokio::fs::rename(&temporary_file, &destination_file).await {
+        let _ = tokio::fs::remove_file(&temporary_file).await;
+
+        return Err(format!(
+            "Impossible de finaliser l’export vers {} : {error}",
+            destination_file.display()
+        ));
+    }
+
+    Ok(png_bytes.len() as u64)
+}
+
+#[tauri::command]
 async fn export_pipeline_file(
     state: tauri::State<'_, PipelineBackendState>,
     job_id: String,
@@ -1179,6 +1264,7 @@ pub fn run() {
             open_pipeline_file,
             export_pipeline_table_view_csv,
             export_pipeline_file,
+            write_generated_png,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

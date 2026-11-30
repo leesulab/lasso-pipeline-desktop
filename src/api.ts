@@ -815,3 +815,76 @@ export async function fetchIdentificationResultSummary(
       ),
   };
 }
+
+export type SampleScatterPoint = {
+  featureIdx: number;
+  mz: number;
+  retentionTime: number;
+  intensity: number;
+  confidenceLevel: number | null;
+  matchName: string | null;
+  globalScore: number | null;
+};
+
+export type SampleScatterResult = {
+  sampleName: string;
+  sourceCount: number;
+  returnedCount: number;
+  truncated: boolean;
+  points: SampleScatterPoint[];
+};
+
+type ApiSampleScatterPoint = {
+  feature_idx: number;
+  mz: number;
+  retention_time: number;
+  intensity: number;
+  confidence_level: number | null;
+  match_name: string | null;
+  global_score: number | null;
+};
+
+type ApiSampleScatterResult = {
+  sample_name: string;
+  source_count: number;
+  returned_count: number;
+  truncated: boolean;
+  points: ApiSampleScatterPoint[];
+};
+
+export async function fetchSampleScatter(
+  backend: BackendStatus,
+  jobId: string,
+  sampleName: string,
+  maxPoints = 5000,
+): Promise<SampleScatterResult> {
+  const parameters = new URLSearchParams({
+    sample_name: sampleName,
+    max_points: String(maxPoints),
+  });
+
+  const result =
+    await apiRequest<ApiSampleScatterResult>(
+      backend,
+      (
+        `/api/v1/jobs/${encodeURIComponent(jobId)}` +
+        `/results/sample-scatter?${parameters.toString()}`
+      ),
+    );
+
+  return {
+    sampleName: result.sample_name,
+    sourceCount: result.source_count,
+    returnedCount: result.returned_count,
+    truncated: result.truncated,
+    points: result.points.map((point) => ({
+      featureIdx: point.feature_idx,
+      mz: point.mz,
+      retentionTime: point.retention_time,
+      intensity: point.intensity,
+      confidenceLevel: point.confidence_level,
+      matchName: point.match_name,
+      globalScore: point.global_score,
+    })),
+  };
+}

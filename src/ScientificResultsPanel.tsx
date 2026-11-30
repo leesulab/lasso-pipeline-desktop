@@ -33,6 +33,9 @@ import {
 import {
   IdentificationSummaryPanel,
 } from "./IdentificationSummaryPanel";
+import {
+  SampleScatterAnalysis,
+} from "./SampleScatterAnalysis";
 import { formatFileSize } from "./usePipelineFiles";
 import "./ScientificResultsPanel.css";
 
@@ -333,17 +336,32 @@ export function ScientificResultsPanel({
 
             {identificationSummary &&
               !identificationSummaryLoading && (
-                <IdentificationSummaryPanel
-                  summary={identificationSummary}
-                  onShowFilteredFeatures={(
-                    filters,
-                  ) => {
-                    setRequestedFeatureFilters(
+                <>
+                  <IdentificationSummaryPanel
+                    summary={identificationSummary}
+                    onShowFilteredFeatures={(
                       filters,
-                    );
-                    setActiveTab("tables");
-                  }}
-                />
+                    ) => {
+                      setRequestedFeatureFilters(
+                        filters,
+                      );
+                      setActiveTab("tables");
+                    }}
+                  />
+
+                  <SampleScatterAnalysis
+                    backendStatus={backendStatus}
+                    jobId={jobId}
+                    sampleNames={
+                      identificationSummary
+                        .sampleStatistics
+                        .map(
+                          (sample) =>
+                            sample.sampleName,
+                        )
+                    }
+                  />
+                </>
               )}
 
             <div className="scientific-results-summary">

@@ -148,3 +148,16 @@ export async function exportPipelineTableViewCsv(
     },
   );
 }
+
+export async function writeGeneratedPng(
+  destinationPath: string,
+  pngBytes: number[],
+): Promise<number> {
+  return invoke<number>(
+    "write_generated_png",
+    {
+      destinationPath,
+      pngBytes,
+    },
+  );
+}

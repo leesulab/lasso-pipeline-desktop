@@ -4,6 +4,7 @@ import {
   Gauge,
   Layers3,
   Microscope,
+  Search,
   Target,
 } from "lucide-react";
 import type {
@@ -300,6 +301,9 @@ export function IdentificationSummaryPanel({
                   <th>Taux</th>
                   <th>Candidats</th>
                   <th>Score médian</th>
+                  <th aria-label="Actions">
+                    Exploration
+                  </th>
                 </tr>
               </thead>
 
@@ -332,6 +336,33 @@ export function IdentificationSummaryPanel({
                         {formatScore(
                           sample.medianGlobalScore,
                         )}
+                      </td>
+
+                      <td>
+                        <button
+                          type="button"
+                          className="sample-summary-explore"
+                          title={
+                            "Explorer les molécules " +
+                            `identifiées de ${sample.sampleName}`
+                          }
+                          onClick={() =>
+                            onShowFilteredFeatures([
+                              {
+                                column: "samples",
+                                operator: "contains",
+                                value: sample.sampleName,
+                              },
+                              {
+                                column: "match_name",
+                                operator: "not_empty",
+                              },
+                            ])
+                          }
+                        >
+                          <Search size={14} />
+                          Explorer
+                        </button>
                       </td>
                     </tr>
                   ),
