@@ -1990,3 +1990,283 @@ button:disabled {
     align-self: flex-start;
   }
 }
+
+.molecule-inspector {
+  width: min(1060px, 100%);
+}
+
+.molecule-inspector-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+  padding: 16px;
+  background: #f8fafc;
+}
+
+.molecule-summary-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1px solid #99f6e4;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #f0fdfa;
+}
+
+.molecule-summary-banner > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.molecule-summary-banner > div > strong {
+  color: #334155;
+  font-size: 12px;
+}
+
+.molecule-summary-banner a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #14b8a6;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: #ffffff;
+  color: #0f766e;
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.molecule-summary-banner a:hover {
+  background: #ccfbf1;
+}
+
+.molecule-confidence-badge {
+  border-radius: 999px;
+  padding: 5px 9px;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.confidence-level-1 {
+  background: #1b9e77;
+}
+
+.confidence-level-2 {
+  background: #66a61e;
+}
+
+.confidence-level-3 {
+  background: #ca8a04;
+}
+
+.confidence-level-4 {
+  background: #d95f02;
+}
+
+.confidence-level-5 {
+  background: #7570b3;
+}
+
+.confidence-level-unknown {
+  background: #64748b;
+}
+
+.molecule-section-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.molecule-detail-section {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.molecule-detail-section > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 10px 12px;
+  background: #f1f5f9;
+}
+
+.molecule-detail-section h4 {
+  margin: 0;
+  color: #1e293b;
+  font-size: 12px;
+}
+
+.molecule-scientific-fields {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+}
+
+.molecule-scientific-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px solid #f1f5f9;
+  padding: 10px 12px;
+}
+
+.molecule-scientific-field:nth-child(odd) {
+  border-right: 1px solid #f1f5f9;
+}
+
+.molecule-scientific-field span {
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.molecule-scientific-field strong {
+  color: #1e293b;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.molecule-confidence-reason {
+  padding: 12px;
+  color: #334155;
+  font-size: 11px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.molecule-score-fields {
+  border-top: 1px solid #f1f5f9;
+}
+
+.molecule-status-positive,
+.molecule-status-neutral {
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.molecule-status-positive {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.molecule-status-neutral {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.molecule-ecotoxicology-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+}
+
+.molecule-ecotoxicology-grid
+.molecule-scientific-field {
+  border-right: 1px solid #f1f5f9;
+}
+
+.molecule-raw-details {
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.molecule-raw-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  padding: 11px 13px;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.molecule-raw-details > summary:hover {
+  background: #f1f5f9;
+}
+
+.molecule-raw-details > summary span {
+  color: #64748b;
+  font-size: 9px;
+}
+
+.molecule-raw-details .scientific-row-fields {
+  max-height: 460px;
+  border-top: 1px solid #e2e8f0;
+}
+
+@media (max-width: 760px) {
+  .molecule-summary-banner {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .molecule-section-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .molecule-ecotoxicology-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .molecule-scientific-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .molecule-scientific-field:nth-child(odd) {
+    border-right: 0;
+  }
+}
+
+/*
+ * La fiche conserve un en-tête et un pied fixes.
+ * Son contenu central est le seul niveau principal défilable.
+ */
+.molecule-inspector {
+  max-height: 92vh;
+}
+
+.molecule-inspector-content {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/*
+ * La section brute possède aussi son propre défilement
+ * lorsqu’elle contient de nombreuses colonnes.
+ */
+.molecule-raw-details[open] {
+  flex: 0 0 auto;
+}
+
+.molecule-raw-details .scientific-row-fields {
+  max-height: 55vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-bottom: 20px;
+}

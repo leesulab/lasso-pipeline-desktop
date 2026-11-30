@@ -1,6 +1,7 @@
 import {
   Check,
   Clipboard,
+  ExternalLink,
   X,
 } from "lucide-react";
 import {
@@ -20,14 +21,176 @@ type ScientificRowInspectorProps = {
   onClose: () => void;
 };
 
+type ScientificFieldProps = {
+  label: string;
+  value: PipelineTableCell;
+  unit?: string;
+  digits?: number;
+};
+
 function formatValue(
-  value: PipelineTableCell,
+  value: PipelineTableCell | undefined,
 ): string {
-  if (value === null) {
-    return "NULL";
+  if (!hasValue(value)) {
+    return "Non disponible";
   }
 
   return String(value);
+}
+
+function formatScientificValue(
+  value: PipelineTableCell,
+  unit?: string,
+  digits = 3,
+): string {
+  if (
+    value === null ||
+    value === "" ||
+    value === "None" ||
+    value === "nan"
+  ) {
+    return "Non disponible";
+  }
+
+  const numericValue =
+    typeof value === "number"
+      ? value
+      : Number(value);
+
+  if (!Number.isFinite(numericValue)) {
+    return String(value);
+  }
+
+  const formatted =
+    Math.abs(numericValue) >= 1_000_000 ||
+    (
+      Math.abs(numericValue) > 0 &&
+      Math.abs(numericValue) < 0.001
+    )
+      ? numericValue.toExponential(digits)
+      : new Intl.NumberFormat("fr-FR", {
+          maximumFractionDigits: digits,
+        }).format(numericValue);
+
+  return unit
+    ? `${formatted} ${unit}`
+    : formatted;
+}
+
+function hasValue(
+  value: PipelineTableCell | undefined,
+): boolean {
+  if (
+    value === null ||
+    value === undefined
+  ) {
+    return false;
+  }
+
+  const text = String(value).trim();
+  const normalized = text.toLowerCase();
+
+  return (
+    text !== "" &&
+    normalized !== "none" &&
+    normalized !== "nan" &&
+    normalized !== "undefined" &&
+    normalized !== "null" &&
+    text !== "[]"
+  );
+}
+
+function isTruthy(
+  value: PipelineTableCell,
+): boolean {
+  if (value === true || value === 1) {
+    return true;
+  }
+
+  if (typeof value !== "string") {
+    return false;
+  }
+
+  return ["true", "1", "yes", "oui"].includes(
+    value.trim().toLowerCase(),
+  );
+}
+
+function numericValue(
+  value: PipelineTableCell | undefined,
+): number | null {
+  if (
+    value === null ||
+    value === undefined ||
+    value === ""
+  ) {
+    return null;
+  }
+
+  const numeric =
+    typeof value === "number"
+      ? value
+      : Number(value);
+
+  return Number.isFinite(numeric)
+    ? numeric
+    : null;
+}
+
+function hasNonEmptyArrayValue(
+  value: PipelineTableCell | undefined,
+): boolean {
+  if (
+    value === null ||
+    value === undefined
+  ) {
+    return false;
+  }
+
+  const text = String(value).trim();
+
+  return ![
+    "",
+    "[]",
+    "array([], dtype=object)",
+    "none",
+    "null",
+    "nan",
+    "undefined",
+  ].includes(text.toLowerCase());
+}
+
+function confidenceLabel(
+  value: PipelineTableCell,
+): string {
+  const level = Number(value);
+
+  const labels: Record<number, string> = {
+    1: "Niveau 1 · Confirmé",
+    2: "Niveau 2 · Très probable",
+    3: "Niveau 3 · Probable",
+    4: "Niveau 4 · Exploratoire",
+    5: "Niveau 5 · Incertain",
+  };
+
+  return (
+    labels[level] ??
+    (
+      hasValue(value)
+        ? `Niveau ${String(value)}`
+        : "Non renseigné"
+    )
+  );
+}
+
+function confidenceClass(
+  value: PipelineTableCell,
+): string {
+  const level = Number(value);
+
+  return Number.isInteger(level)
+    ? `confidence-level-${level}`
+    : "confidence-level-unknown";
 }
 
 function rowAsJson(
@@ -48,6 +211,28 @@ function rowAsJson(
   );
 }
 
+function ScientificField({
+  label,
+  value,
+  unit,
+  digits,
+}: ScientificFieldProps) {
+  return (
+    <div className="molecule-scientific-field">
+      <span>{label}</span>
+      <strong>
+        {digits !== undefined || unit
+          ? formatScientificValue(
+              value,
+              unit,
+              digits,
+            )
+          : formatValue(value)}
+      </strong>
+    </div>
+  );
+}
+
 export function ScientificRowInspector({
   columns,
   row,
@@ -62,7 +247,67 @@ export function ScientificRowInspector({
     [columns, row],
   );
 
+  const moleculeName =
+    hasValue(row.match_name)
+      ? String(row.match_name)
+      : "Feature non identifiée";
+
+  const featureIdentifier =
+    row.feature_id ??
+    row.feature_idx ??
+    rowNumber;
+
+  const confidenceLevel =
+    row.confidence_level ?? null;
+
+  const pubChemUrl = hasValue(row.match_name)
+    ? (
+        "https://pubchem.ncbi.nlm.nih.gov/#query=" +
+        encodeURIComponent(String(row.match_name))
+      )
+    : null;
+
+  const hasMs2DatabaseReference =
+    isTruthy(row.has_ms2_db);
+
+  const ms2SimilarityScore =
+    numericValue(row.ms2_similarity_score);
+
+  const hasObservedMs2Spectrum = [
+    row.peaks_mz_ms2_x,
+    row.peaks_intensities_ms2_x,
+    row.peaks_mz_ms2_y,
+    row.peaks_intensities_ms2_y,
+  ].some(hasNonEmptyArrayValue);
+
+  const hasMs2Comparison =
+    hasObservedMs2Spectrum &&
+    ms2SimilarityScore !== null &&
+    ms2SimilarityScore > 0;
+
+  const ecotoxicologyValues = {
+    daphnia: numericValue(
+      row["daphnia_LC50_48_hr_ug/L"],
+    ),
+    algae: numericValue(
+      row["algae_EC50_72_hr_ug/L"],
+    ),
+    pimephales: numericValue(
+      row["pimephales_LC50_96_hr_ug/L"],
+    ),
+  };
+
+  const hasEcotoxicology =
+    Object.values(ecotoxicologyValues).some(
+      (value) => value !== null,
+    );
+
   useEffect(() => {
+    const previousOverflow =
+      document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+
     function closeOnEscape(
       event: KeyboardEvent,
     ) {
@@ -81,14 +326,15 @@ export function ScientificRowInspector({
         "keydown",
         closeOnEscape,
       );
+
+      document.body.style.overflow =
+        previousOverflow;
     };
   }, [onClose]);
 
   async function copyRow() {
     try {
-      await navigator.clipboard.writeText(
-        json,
-      );
+      await navigator.clipboard.writeText(json);
 
       setCopied(true);
 
@@ -112,7 +358,7 @@ export function ScientificRowInspector({
       }}
     >
       <section
-        className="scientific-row-inspector"
+        className="scientific-row-inspector molecule-inspector"
         role="dialog"
         aria-modal="true"
         aria-labelledby="scientific-row-title"
@@ -120,11 +366,12 @@ export function ScientificRowInspector({
         <header>
           <div>
             <strong id="scientific-row-title">
-              Ligne {rowNumber.toLocaleString("fr-FR")}
+              {moleculeName}
             </strong>
 
             <span>
-              {columns.length} colonne(s) affichée(s)
+              Feature {String(featureIdentifier)} ·
+              Ligne {rowNumber.toLocaleString("fr-FR")}
             </span>
           </div>
 
@@ -138,30 +385,303 @@ export function ScientificRowInspector({
           </button>
         </header>
 
-        <div className="scientific-row-fields">
-          {columns.map((column) => {
-            const value =
-              row[column.name] ?? null;
+        <div className="molecule-inspector-content">
+          <section className="molecule-summary-banner">
+            <div>
+              <span
+                className={
+                  "molecule-confidence-badge " +
+                  confidenceClass(confidenceLevel)
+                }
+              >
+                {confidenceLabel(confidenceLevel)}
+              </span>
 
-            return (
-              <article key={column.name}>
-                <header>
-                  <strong>{column.name}</strong>
-                  <span>{column.type}</span>
-                </header>
+              <strong>
+                Score global :{" "}
+                {formatScientificValue(
+                  row.global_score,
+                  undefined,
+                  3,
+                )}
+              </strong>
+            </div>
 
-                <pre
-                  className={
-                    value === null
-                      ? "is-null"
-                      : ""
+            {pubChemUrl && (
+              <a
+                href={pubChemUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ExternalLink size={14} />
+                Rechercher dans PubChem
+              </a>
+            )}
+          </section>
+
+          <div className="molecule-section-grid">
+            <section className="molecule-detail-section">
+              <header>
+                <h4>Identité chimique</h4>
+              </header>
+
+              <div className="molecule-scientific-fields">
+                <ScientificField
+                  label="Nom"
+                  value={row.match_name ?? null}
+                />
+                <ScientificField
+                  label="Adduit"
+                  value={row.match_adduct ?? null}
+                />
+                <ScientificField
+                  label="Identifiant molécule"
+                  value={row.molecule_id ?? null}
+                />
+                <ScientificField
+                  label="SMILES"
+                  value={row.match_smiles ?? null}
+                />
+              </div>
+            </section>
+
+            <section className="molecule-detail-section">
+              <header>
+                <h4>Mesures HRMS</h4>
+              </header>
+
+              <div className="molecule-scientific-fields">
+                <ScientificField
+                  label="m/z observé"
+                  value={row.mz ?? null}
+                  digits={5}
+                />
+                <ScientificField
+                  label="m/z de référence"
+                  value={row.match_mz ?? null}
+                  digits={5}
+                />
+                <ScientificField
+                  label="Erreur m/z"
+                  value={row.mz_error_ppm ?? null}
+                  unit="ppm"
+                  digits={2}
+                />
+                <ScientificField
+                  label="Temps de rétention"
+                  value={
+                    row.retention_time ?? null
                   }
-                >
-                  {formatValue(value)}
-                </pre>
-              </article>
-            );
-          })}
+                  unit="min"
+                  digits={3}
+                />
+                <ScientificField
+                  label="Erreur RT"
+                  value={row.rt_error_min ?? null}
+                  unit="min"
+                  digits={3}
+                />
+                <ScientificField
+                  label="CCS"
+                  value={row.CCS ?? null}
+                  digits={3}
+                />
+                <ScientificField
+                  label="Erreur CCS"
+                  value={
+                    row.ccs_error_percent ?? null
+                  }
+                  unit="%"
+                  digits={2}
+                />
+                <ScientificField
+                  label="Intensité"
+                  value={row.intensity ?? null}
+                  digits={3}
+                />
+              </div>
+            </section>
+          </div>
+
+          <section className="molecule-detail-section">
+            <header>
+              <h4>Niveau de confiance</h4>
+            </header>
+
+            <div className="molecule-confidence-reason">
+              {hasValue(row.confidence_reason)
+                ? String(row.confidence_reason)
+                : (
+                    "Aucune justification détaillée "
+                    + "n’est disponible."
+                  )}
+            </div>
+
+            <div className="molecule-scientific-fields molecule-score-fields">
+              <ScientificField
+                label="Score global"
+                value={row.global_score ?? null}
+                digits={3}
+              />
+              <ScientificField
+                label="Source CCS"
+                value={row.ccs_source ?? null}
+              />
+              <ScientificField
+                label="Source RT"
+                value={row.rt_source ?? null}
+              />
+            </div>
+          </section>
+
+          <section className="molecule-detail-section">
+            <header>
+              <h4>Informations MS2</h4>
+
+              <span
+                className={
+                  hasMs2Comparison
+                    ? "molecule-status-positive"
+                    : "molecule-status-neutral"
+                }
+              >
+                {hasMs2Comparison
+                  ? "Comparaison MS2 disponible"
+                  : hasMs2DatabaseReference
+                    ? "Référence en base, aucun spectre observé"
+                    : "Aucune donnée MS2"}
+              </span>
+            </header>
+
+            <div className="molecule-scientific-fields">
+              <ScientificField
+                label="Référence MS2 en base"
+                value={
+                  hasMs2DatabaseReference
+                    ? "Oui"
+                    : "Non"
+                }
+              />
+
+              <ScientificField
+                label="Spectre MS2 expérimental"
+                value={
+                  hasObservedMs2Spectrum
+                    ? "Disponible"
+                    : "Absent"
+                }
+              />
+
+              <ScientificField
+                label="Score de similarité MS2"
+                value={
+                  hasObservedMs2Spectrum &&
+                  ms2SimilarityScore !== null
+                    ? ms2SimilarityScore
+                    : "Non calculé"
+                }
+                digits={
+                  hasObservedMs2Spectrum
+                    ? 3
+                    : undefined
+                }
+              />
+
+              <ScientificField
+                label="Interprétation"
+                value={
+                  hasMs2Comparison
+                    ? "Comparaison spectrale exploitable"
+                    : hasMs2DatabaseReference
+                      ? (
+                          "La molécule possède une référence "
+                          + "MS2, mais aucun spectre "
+                          + "expérimental n’a été comparé."
+                        )
+                      : (
+                          "Aucune référence ou comparaison "
+                          + "MS2 disponible."
+                        )
+                }
+              />
+            </div>
+          </section>
+
+          <section className="molecule-detail-section">
+            <header>
+              <h4>Données écotoxicologiques</h4>
+
+              <span
+                className={
+                  hasEcotoxicology
+                    ? "molecule-status-positive"
+                    : "molecule-status-neutral"
+                }
+              >
+                {hasEcotoxicology
+                  ? "Valeurs disponibles"
+                  : "Non renseignées"}
+              </span>
+            </header>
+
+            <div className="molecule-ecotoxicology-grid">
+              <ScientificField
+                label="Daphnia · LC50 48 h"
+                value={ecotoxicologyValues.daphnia}
+                unit="µg/L"
+                digits={3}
+              />
+              <ScientificField
+                label="Algues · EC50 72 h"
+                value={ecotoxicologyValues.algae}
+                unit="µg/L"
+                digits={3}
+              />
+              <ScientificField
+                label="Pimephales · LC50 96 h"
+                value={ecotoxicologyValues.pimephales}
+                unit="µg/L"
+                digits={3}
+              />
+            </div>
+          </section>
+
+          <details className="molecule-raw-details">
+            <summary>
+              Toutes les colonnes brutes
+              <span>
+                {columns.length} colonne(s)
+              </span>
+            </summary>
+
+            <div className="scientific-row-fields">
+              {columns.map((column) => {
+                const value =
+                  row[column.name] ?? null;
+
+                return (
+                  <article key={column.name}>
+                    <header>
+                      <strong>{column.name}</strong>
+                      <span>{column.type}</span>
+                    </header>
+
+                    <pre
+                      className={
+                        value === null
+                          ? "is-null"
+                          : ""
+                      }
+                    >
+                      {value === null
+                        ? "NULL"
+                        : String(value)}
+                    </pre>
+                  </article>
+                );
+              })}
+            </div>
+          </details>
         </div>
 
         <footer>

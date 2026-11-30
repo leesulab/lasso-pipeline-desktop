@@ -99,9 +99,15 @@ export function ScientificTablePreview({
     inspectedRow,
     setInspectedRow,
   ] = useState<{
+    columns: PipelineTablePreview["columns"];
     row: Record<string, PipelineTableCell>;
     rowNumber: number;
   } | null>(null);
+
+  const [
+    inspectedRowLoading,
+    setInspectedRowLoading,
+  ] = useState<number | null>(null);
 
   const [offset, setOffset] = useState(0);
 
@@ -756,6 +762,71 @@ export function ScientificTablePreview({
     );
   }
 
+  async function inspectCompleteRow(
+    rowIndex: number,
+  ) {
+    if (
+      inspectedRowLoading !== null ||
+      !backendStatus.running
+    ) {
+      return;
+    }
+
+    setInspectedRowLoading(rowIndex);
+    setError(null);
+
+    try {
+      const completePage =
+        await fetchPipelineTablePreview(
+          backendStatus,
+          jobId,
+          result.id,
+          {
+            offset,
+            limit: pageSize,
+            columns:
+              availableColumns.length > 0
+                ? availableColumns.map(
+                    (column) => column.name,
+                  )
+                : undefined,
+            sortBy: sortBy ?? undefined,
+            sortDirection:
+              sortDirection ?? undefined,
+            filters:
+              appliedFilters.length > 0
+                ? appliedFilters
+                : undefined,
+          },
+        );
+
+      const completeRow =
+        completePage.rows[rowIndex];
+
+      if (!completeRow) {
+        throw new Error(
+          "La ligne complète est introuvable "
+          + "dans la page actualisée.",
+        );
+      }
+
+      setInspectedRow({
+        columns: completePage.columns,
+        row: completeRow,
+        rowNumber: offset + rowIndex + 1,
+      });
+    } catch (inspectionError) {
+      setError(
+        "Impossible de charger le détail complet "
+        + `de la ligne : ${String(
+          inspectionError,
+        )}`,
+      );
+    } finally {
+      setInspectedRowLoading(null);
+    }
+  }
+
   return (
     <div className="scientific-table-preview">
       <header className="scientific-table-toolbar">
@@ -1121,17 +1192,18 @@ export function ScientificTablePreview({
                           "Afficher toutes les valeurs " +
                           "de cette ligne"
                         }
+                        disabled={
+                          inspectedRowLoading !== null
+                        }
                         onClick={() =>
-                          setInspectedRow({
-                            row,
-                            rowNumber:
-                              offset +
-                              rowIndex +
-                              1,
-                          })
+                          void inspectCompleteRow(
+                            rowIndex,
+                          )
                         }
                       >
-                        Voir
+                        {inspectedRowLoading === rowIndex
+                          ? "Chargement…"
+                          : "Voir"}
                       </button>
                     </td>
 
@@ -1193,7 +1265,11 @@ export function ScientificTablePreview({
 
       {inspectedRow && (
         <ScientificRowInspector
-          columns={visibleColumns}
+          columns={
+            inspectedRow.columns.length > 0
+              ? inspectedRow.columns
+              : visibleColumns
+          }
           row={inspectedRow.row}
           rowNumber={inspectedRow.rowNumber}
           onClose={() =>
