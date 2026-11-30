@@ -888,3 +888,64 @@ export async function fetchSampleScatter(
     })),
   };
 }
+
+export type SampleJaccardResult = {
+  confidenceLevels: number[];
+  samples: string[];
+  moleculeCounts: Record<string, number>;
+  matrix: number[][];
+  intersectionCounts: number[][];
+  unionCounts: number[][];
+};
+
+type ApiSampleJaccardResult = {
+  confidence_levels: number[];
+  samples: string[];
+  molecule_counts: Record<string, number>;
+  matrix: number[][];
+  intersection_counts: number[][];
+  union_counts: number[][];
+};
+
+export async function fetchSampleJaccard(
+  backend: BackendStatus,
+  jobId: string,
+  confidenceLevels: number[] = [1, 2, 3],
+  samples?: string[],
+): Promise<SampleJaccardResult> {
+  const parameters = new URLSearchParams();
+
+  parameters.set(
+    "confidence_levels",
+    confidenceLevels.join(","),
+  );
+
+  if (samples?.length) {
+    parameters.set(
+      "samples",
+      samples.join(","),
+    );
+  }
+
+  const result =
+    await apiRequest<ApiSampleJaccardResult>(
+      backend,
+      (
+        `/api/v1/jobs/${encodeURIComponent(jobId)}` +
+        `/results/sample-jaccard?${parameters.toString()}`
+      ),
+    );
+
+  return {
+    confidenceLevels:
+      result.confidence_levels,
+    samples: result.samples,
+    moleculeCounts:
+      result.molecule_counts,
+    matrix: result.matrix,
+    intersectionCounts:
+      result.intersection_counts,
+    unionCounts:
+      result.union_counts,
+  };
+}

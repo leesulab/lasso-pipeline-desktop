@@ -407,6 +407,8 @@ export function ScientificResultsPanel({
 
         {activeTab === "comparison" && (
           <SampleComparisonPanel
+            backendStatus={backendStatus}
+            jobId={jobId}
             summary={identificationSummary}
             loading={identificationSummaryLoading}
             unavailable={

@@ -6,8 +6,14 @@ import type {
   IdentificationResultSummary,
   PipelineTableFilter,
 } from "./api";
+import type { BackendStatus } from "./backend";
+import {
+  SampleJaccardHeatmap,
+} from "./SampleJaccardHeatmap";
 
 type SampleComparisonPanelProps = {
+  backendStatus: BackendStatus;
+  jobId: string;
   summary: IdentificationResultSummary | null;
   loading: boolean;
   unavailable: boolean;
@@ -43,6 +49,8 @@ function formatScore(
 }
 
 export function SampleComparisonPanel({
+  backendStatus,
+  jobId,
   summary,
   loading,
   unavailable,
@@ -221,6 +229,14 @@ export function SampleComparisonPanel({
           </article>
         ))}
       </div>
+
+      <SampleJaccardHeatmap
+        backendStatus={backendStatus}
+        jobId={jobId}
+        sampleNames={summary.sampleStatistics.map(
+          (sample) => sample.sampleName,
+        )}
+      />
     </div>
   );
 }
