@@ -2534,3 +2534,13 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+.confidence-filter-help {
+  grid-column: 1 / -1;
+  border-left: 3px solid #e6ab02;
+  padding: 5px 8px;
+  background: #fffbeb;
+  color: #854d0e;
+  font-size: 9px;
+  line-height: 1.45;
+}

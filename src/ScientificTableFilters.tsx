@@ -42,6 +42,44 @@ Record<PipelineTableFilterOperator, string> = {
   not_empty: "est renseigné",
 };
 
+function operatorLabel(
+  operator: PipelineTableFilterOperator,
+  columnName: string,
+  value: string,
+): string {
+  if (columnName !== "confidence_level") {
+    return operatorLabels[operator];
+  }
+
+  const level = Number(value);
+  const levelLabel =
+    Number.isInteger(level) && level >= 1
+      ? `Niveau ${level}`
+      : "Niveau sélectionné";
+
+  const confidenceOperatorLabels:
+  Record<
+    PipelineTableFilterOperator,
+    string
+  > = {
+    eq: `${levelLabel} exactement`,
+    ne: `Tous sauf ${levelLabel.toLowerCase()}`,
+    lt: `Strictement meilleur que ${levelLabel.toLowerCase()}`,
+    lte: `${levelLabel} ou meilleur`,
+    gt: `Strictement moins fiable que ${levelLabel.toLowerCase()}`,
+    gte: `${levelLabel} ou moins fiable`,
+    contains: "contient",
+    starts_with: "commence par",
+    is_null: "Niveau non renseigné",
+    not_null: "Niveau renseigné",
+    is_empty: "Niveau vide ou non renseigné",
+    not_empty: "Niveau renseigné",
+  };
+
+  return confidenceOperatorLabels[operator];
+}
+
+
 const numericOperators:
 PipelineTableFilterOperator[] = [
   "eq",
@@ -291,7 +329,11 @@ export function ScientificTableFilters({
                     value={operator}
                     key={operator}
                   >
-                    {operatorLabels[operator]}
+                    {operatorLabel(
+                      operator,
+                      draft.column,
+                      draft.value,
+                    )}
                   </option>
                 ))}
               </select>
@@ -322,6 +364,15 @@ export function ScientificTableFilters({
                 <span className="scientific-filter-no-value">
                   aucune valeur requise
                 </span>
+              )}
+
+              {draft.column === "confidence_level" && (
+                <small className="confidence-filter-help">
+                  Plus le niveau est faible, plus
+                  l’identification est fiable. Par exemple,
+                  « Niveau 3 ou meilleur » inclut les
+                  niveaux 1, 2 et 3.
+                </small>
               )}
 
               <button
