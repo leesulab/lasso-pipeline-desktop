@@ -81,6 +81,29 @@ function readValue(
   return parameter.default;
 }
 
+function parameterChoiceLabel(
+  parameterPath: string,
+  choice: string,
+): string {
+  if (
+    parameterPath ===
+    "ms2_fragment_tolerance_mode"
+  ) {
+    const labels: Record<string, string> = {
+      absolute_da: "Tolérance absolue (Da)",
+      hybrid_ppm: (
+        "Tolérance hybride "
+        + "(ppm + plancher Da)"
+      ),
+    };
+
+    return labels[choice] ?? choice;
+  }
+
+  return choice;
+}
+
+
 function ParameterControl({
   sectionId,
   parameter,
@@ -120,17 +143,44 @@ function ParameterControl({
       </div>
 
       {parameter.choices ? (
-        <select
-          id={inputId}
-          value={String(value)}
-          onChange={(event) => onChange(event.target.value)}
-        >
-          {parameter.choices.map((choice) => (
-            <option value={choice} key={choice}>
-              {choice}
-            </option>
-          ))}
-        </select>
+        <>
+          <select
+            id={inputId}
+            value={String(value)}
+            onChange={(event) =>
+              onChange(event.target.value)
+            }
+          >
+            {parameter.choices.map((choice) => (
+              <option
+                value={choice}
+                key={choice}
+              >
+                {parameterChoiceLabel(
+                  parameter.path,
+                  choice,
+                )}
+              </option>
+            ))}
+          </select>
+
+          {parameter.path ===
+            "ms2_fragment_tolerance_mode" && (
+            <small className="pipeline-parameter-help">
+              {String(value) === "hybrid_ppm"
+                ? (
+                    "La tolérance effective est le "
+                    + "maximum entre la valeur calculée "
+                    + "en ppm et le plancher en Da."
+                  )
+                : (
+                    "La même tolérance en Da est "
+                    + "appliquée à tous les fragments "
+                    + "MS2."
+                  )}
+            </small>
+          )}
+        </>
       ) : parameter.type === "boolean" ? (
         <label className="pipeline-boolean-control" htmlFor={inputId}>
           <input
