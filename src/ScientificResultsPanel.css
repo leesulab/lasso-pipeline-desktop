@@ -2544,3 +2544,170 @@ button:disabled {
   font-size: 9px;
   line-height: 1.45;
 }
+
+/*
+ * Dialogue moléculaire adapté aux écrans portables.
+ * L’en-tête et le pied restent visibles, le contenu central
+ * possède l’unique défilement vertical principal.
+ */
+.scientific-row-inspector-backdrop {
+  align-items: center;
+  overflow: hidden;
+  padding: 16px;
+}
+
+.scientific-row-inspector.molecule-inspector {
+  width: min(1060px, calc(100vw - 32px));
+  height: min(880px, calc(100vh - 32px));
+  max-height: calc(100vh - 32px);
+  min-height: 0;
+}
+
+.molecule-inspector > header,
+.molecule-inspector > footer {
+  flex: 0 0 auto;
+}
+
+.molecule-inspector-content {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable both-edges;
+  padding-bottom: 28px;
+}
+
+/*
+ * Les sections ne tronquent plus les valeurs longues.
+ * Seul le rayon extérieur est masqué.
+ */
+.molecule-detail-section {
+  overflow: visible;
+}
+
+.molecule-detail-section > header {
+  border-radius: 12px 12px 0 0;
+}
+
+.molecule-scientific-field {
+  min-height: 58px;
+}
+
+.molecule-scientific-field strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/*
+ * La partie brute reste repliable, mais n’introduit plus
+ * une zone presque aussi haute que la fiche entière.
+ */
+.molecule-raw-details .scientific-row-fields {
+  max-height: min(360px, 42vh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/*
+ * Écrans d’ordinateur portable peu hauts.
+ */
+@media (max-height: 760px) {
+  .scientific-row-inspector-backdrop {
+    align-items: stretch;
+    padding: 8px;
+  }
+
+  .scientific-row-inspector.molecule-inspector {
+    width: min(1060px, calc(100vw - 16px));
+    height: calc(100vh - 16px);
+    max-height: calc(100vh - 16px);
+    border-radius: 12px;
+  }
+
+  .molecule-inspector-content {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .molecule-detail-section > header {
+    padding: 8px 10px;
+  }
+
+  .molecule-scientific-field {
+    min-height: 52px;
+    padding: 8px 10px;
+  }
+
+  .molecule-raw-details .scientific-row-fields {
+    max-height: 300px;
+  }
+}
+
+@media (max-width: 760px) {
+  .scientific-row-inspector-backdrop {
+    padding: 8px;
+  }
+
+  .scientific-row-inspector.molecule-inspector {
+    width: calc(100vw - 16px);
+    height: calc(100vh - 16px);
+    max-height: calc(100vh - 16px);
+  }
+
+  .molecule-scientific-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .molecule-scientific-field {
+    border-right: 0 !important;
+  }
+}
+
+/*
+ * La section brute doit conserver une hauteur propre lorsqu’elle
+ * est ouverte. Elle ne doit pas être réduite par le conteneur flex.
+ */
+.molecule-raw-details {
+  flex: 0 0 auto;
+  min-height: 42px;
+  overflow: visible;
+}
+
+.molecule-raw-details[open] {
+  display: block;
+  min-height: 220px;
+}
+
+.molecule-raw-details[open]
+> .scientific-row-fields {
+  display: grid;
+  width: 100%;
+  min-height: 180px;
+  height: auto;
+  max-height: min(420px, 48vh);
+  overflow-x: hidden;
+  overflow-y: scroll;
+  scrollbar-gutter: stable both-edges;
+  border-top: 1px solid #e2e8f0;
+  padding: 14px 14px 24px;
+}
+
+.molecule-raw-details > summary {
+  min-height: 42px;
+  box-sizing: border-box;
+}
+
+@media (max-height: 760px) {
+  .molecule-raw-details[open] {
+    min-height: 180px;
+  }
+
+  .molecule-raw-details[open]
+  > .scientific-row-fields {
+    min-height: 150px;
+    max-height: 300px;
+  }
+}

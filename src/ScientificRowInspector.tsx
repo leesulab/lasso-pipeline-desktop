@@ -273,12 +273,80 @@ export function ScientificRowInspector({
   const ms2SimilarityScore =
     numericValue(row.ms2_similarity_score);
 
-  const hasObservedMs2Spectrum = [
-    row.peaks_mz_ms2_x,
-    row.peaks_intensities_ms2_x,
-    row.peaks_mz_ms2_y,
-    row.peaks_intensities_ms2_y,
-  ].some(hasNonEmptyArrayValue);
+  /*
+   * Les nouvelles sorties utilisent les noms canoniques sans
+   * suffixe. Les variantes _x/_y restent prises en charge pour
+   * permettre l’ouverture d’anciens jobs.
+   */
+  const experimentalMs2Mz =
+    row.peaks_mz_ms2 ??
+    row.peaks_mz_ms2_x ??
+    row.peaks_mz_ms2_y;
+
+  const experimentalMs2Intensities =
+    row.peaks_intensities_ms2 ??
+    row.peaks_intensities_ms2_x ??
+    row.peaks_intensities_ms2_y;
+
+  const hasObservedMs2Spectrum =
+    hasNonEmptyArrayValue(experimentalMs2Mz) &&
+    hasNonEmptyArrayValue(
+      experimentalMs2Intensities,
+    );
+
+  const ms2ScanCount =
+    numericValue(row.ms2_scan_count);
+
+  const ms2SliceCount =
+    numericValue(row.ms2_slice_count);
+
+  const ms2RawFragmentCount =
+    numericValue(
+      row.ms2_fragment_count_raw,
+    );
+
+  const ms2GroupedFragmentCount =
+    numericValue(
+      row.ms2_fragment_count_grouped,
+    );
+
+  const ms2RtMin =
+    numericValue(row.ms2_rt_min);
+
+  const ms2RtMax =
+    numericValue(row.ms2_rt_max);
+
+  const ms2DtMin =
+    numericValue(row.ms2_dt_min);
+
+  const ms2DtMax =
+    numericValue(row.ms2_dt_max);
+
+  const ms2RtTolerance =
+    numericValue(
+      row.ms2_rt_tolerance_used,
+    );
+
+  const ms2DtTolerance =
+    numericValue(
+      row.ms2_dt_tolerance_used,
+    );
+
+  const ms2MzRoundDecimals =
+    numericValue(
+      row.ms2_mz_round_decimals_used,
+    );
+
+  const ms2MaxPeaks =
+    numericValue(row.ms2_max_peaks_used);
+
+  const ms2IntensityScale =
+    numericValue(
+      row.ms2_intensity_scale_used,
+    );
+
+  const isMs2Consensus =
+    isTruthy(row.ms2_consensus);
 
   const hasMs2Comparison =
     hasObservedMs2Spectrum &&
@@ -533,7 +601,6 @@ export function ScientificRowInspector({
               />
             </div>
           </section>
-
           <section className="molecule-detail-section">
             <header>
               <h4>Informations MS2</h4>
@@ -547,9 +614,21 @@ export function ScientificRowInspector({
               >
                 {hasMs2Comparison
                   ? "Comparaison MS2 disponible"
-                  : hasMs2DatabaseReference
-                    ? "Référence en base, aucun spectre observé"
-                    : "Aucune donnée MS2"}
+                  : hasObservedMs2Spectrum
+                    ? (
+                        hasMs2DatabaseReference
+                          ? (
+                              "Consensus extrait, "
+                              + "comparaison non concluante"
+                            )
+                          : "Consensus expérimental extrait"
+                      )
+                    : hasMs2DatabaseReference
+                      ? (
+                          "Référence en base, "
+                          + "aucun spectre observé"
+                        )
+                      : "Aucune donnée MS2"}
               </span>
             </header>
 
@@ -567,7 +646,11 @@ export function ScientificRowInspector({
                 label="Spectre MS2 expérimental"
                 value={
                   hasObservedMs2Spectrum
-                    ? "Disponible"
+                    ? (
+                        isMs2Consensus
+                          ? "Consensus disponible"
+                          : "Spectre unique disponible"
+                      )
                     : "Absent"
                 }
               />
@@ -575,8 +658,8 @@ export function ScientificRowInspector({
               <ScientificField
                 label="Score de similarité MS2"
                 value={
-                  hasObservedMs2Spectrum &&
-                  ms2SimilarityScore !== null
+                  hasObservedMs2Spectrum
+                  && ms2SimilarityScore !== null
                     ? ms2SimilarityScore
                     : "Non calculé"
                 }
@@ -592,20 +675,144 @@ export function ScientificRowInspector({
                 value={
                   hasMs2Comparison
                     ? "Comparaison spectrale exploitable"
-                    : hasMs2DatabaseReference
+                    : hasObservedMs2Spectrum
                       ? (
-                          "La molécule possède une référence "
-                          + "MS2, mais aucun spectre "
-                          + "expérimental n’a été comparé."
+                          hasMs2DatabaseReference
+                            ? (
+                                "Un spectre expérimental a été "
+                                + "extrait et une référence MS2 "
+                                + "existe, mais aucun score de "
+                                + "similarité positif n’a été "
+                                + "obtenu."
+                              )
+                            : (
+                                "Un spectre expérimental a été "
+                                + "extrait, mais aucune référence "
+                                + "MS2 compatible n’est disponible."
+                              )
                         )
-                      : (
-                          "Aucune référence ou comparaison "
-                          + "MS2 disponible."
-                        )
+                      : hasMs2DatabaseReference
+                        ? (
+                            "La molécule possède une référence "
+                            + "MS2, mais aucun spectre "
+                            + "expérimental n’a été extrait."
+                          )
+                        : (
+                            "Aucune référence ou comparaison "
+                            + "MS2 disponible."
+                          )
                 }
               />
             </div>
           </section>
+
+          {hasObservedMs2Spectrum && (
+            <section className="molecule-detail-section">
+              <header>
+                <h4>
+                  Provenance du consensus MS2
+                </h4>
+
+                <span
+                  className={
+                    isMs2Consensus
+                      ? "molecule-status-positive"
+                      : "molecule-status-neutral"
+                  }
+                >
+                  {isMs2Consensus
+                    ? "Spectre consensus"
+                    : "Spectre unique"}
+                </span>
+              </header>
+
+              <div className="molecule-scientific-fields">
+                <ScientificField
+                  label="Scans fusionnés"
+                  value={ms2ScanCount}
+                  digits={0}
+                />
+
+                <ScientificField
+                  label="Tranches de mobilité"
+                  value={ms2SliceCount}
+                  digits={0}
+                />
+
+                <ScientificField
+                  label="Fragments bruts"
+                  value={ms2RawFragmentCount}
+                  digits={0}
+                />
+
+                <ScientificField
+                  label="Fragments regroupés par m/z"
+                  value={ms2GroupedFragmentCount}
+                  digits={0}
+                />
+
+                <ScientificField
+                  label="Fragments conservés"
+                  value={ms2MaxPeaks}
+                  digits={0}
+                />
+
+                <ScientificField
+                  label="Décimales d’arrondi m/z"
+                  value={ms2MzRoundDecimals}
+                  digits={0}
+                />
+
+                <ScientificField
+                  label="RT observée minimale"
+                  value={ms2RtMin}
+                  unit="min"
+                  digits={5}
+                />
+
+                <ScientificField
+                  label="RT observée maximale"
+                  value={ms2RtMax}
+                  unit="min"
+                  digits={5}
+                />
+
+                <ScientificField
+                  label="DT observé minimal"
+                  value={ms2DtMin}
+                  unit="ms"
+                  digits={3}
+                />
+
+                <ScientificField
+                  label="DT observé maximal"
+                  value={ms2DtMax}
+                  unit="ms"
+                  digits={3}
+                />
+
+                <ScientificField
+                  label="Tolérance RT utilisée"
+                  value={ms2RtTolerance}
+                  unit="min"
+                  digits={5}
+                />
+
+                <ScientificField
+                  label="Tolérance DT utilisée"
+                  value={ms2DtTolerance}
+                  unit="ms"
+                  digits={3}
+                />
+
+                <ScientificField
+                  label="Échelle de normalisation"
+                  value={ms2IntensityScale}
+                  digits={0}
+                />
+              </div>
+            </section>
+          )}
 
           <section className="molecule-detail-section">
             <header>
