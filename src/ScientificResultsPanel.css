@@ -2789,3 +2789,28 @@ button:disabled {
     padding: 8px;
   }
 }
+.molecule-ms2-csv-button {
+  border: 1px solid #14b8a6;
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: #ffffff;
+  color: #0f766e;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.molecule-ms2-csv-button:hover {
+  background: #ccfbf1;
+}
+
+.molecule-ms2-no-match {
+  margin-bottom: 10px;
+  border-left: 3px solid #d97706;
+  border-radius: 0 7px 7px 0;
+  padding: 8px 10px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 10px;
+  line-height: 1.5;
+}

@@ -18,15 +18,11 @@ const Plot = lazy(
 type MS2MirrorSpectrumProps = {
   moleculeName: string;
   experimentalMz: PipelineTableCell | undefined;
-  experimentalIntensities:
-    PipelineTableCell | undefined;
+  experimentalIntensities: PipelineTableCell | undefined;
   referenceMz: PipelineTableCell | undefined;
-  referenceIntensities:
-    PipelineTableCell | undefined;
-  matchedExperimentalIndices:
-    PipelineTableCell | undefined;
-  matchedReferenceIndices:
-    PipelineTableCell | undefined;
+  referenceIntensities: PipelineTableCell | undefined;
+  matchedExperimentalIndices: PipelineTableCell | undefined;
+  matchedReferenceIndices: PipelineTableCell | undefined;
   massErrorsDa: PipelineTableCell | undefined;
   massErrorsPpm: PipelineTableCell | undefined;
   similarityScore: number | null;
@@ -37,40 +33,43 @@ type MS2MirrorSpectrumProps = {
   toleranceDaMin: number | null;
 };
 
+type MatchedPair = {
+  experimentalIndex: number;
+  referenceIndex: number;
+  experimentalMz: number;
+  referenceMz: number;
+  experimentalIntensity: number;
+  referenceIntensity: number;
+  errorDa?: number;
+  errorPpm?: number;
+};
+
+type CsvCell = string | number | undefined;
+
 function parseNumberArray(
   value: PipelineTableCell | undefined,
 ): number[] {
   if (Array.isArray(value)) {
-    return value
-      .map(Number)
-      .filter(Number.isFinite);
+    return value.map(Number).filter(Number.isFinite);
   }
 
-  if (
-    value === null ||
-    value === undefined
-  ) {
+  if (value === null || value === undefined) {
     return [];
   }
 
   const text = String(value).trim();
-
   if (
     !text ||
     text === "[]" ||
-    text.toLowerCase() === "null" ||
-    text.toLowerCase() === "none"
+    ["null", "none", "nan"].includes(text.toLowerCase())
   ) {
     return [];
   }
 
   try {
     const parsed = JSON.parse(text);
-
     if (Array.isArray(parsed)) {
-      return parsed
-        .map(Number)
-        .filter(Number.isFinite);
+      return parsed.map(Number).filter(Number.isFinite);
     }
   } catch {
     // Les tableaux NumPy peuvent être sérialisés sans virgules.
@@ -85,18 +84,14 @@ function parseNumberArray(
     .filter(Number.isFinite);
 }
 
-function normalizePercent(
-  values: number[],
-): number[] {
+function normalizePercent(values: number[]): number[] {
   const maximum = Math.max(
     0,
     ...values.map((value) => Math.abs(value)),
   );
-
   if (maximum <= 0) {
     return values.map(() => 0);
   }
-
   return values.map(
     (value) => Math.abs(value) / maximum * 100,
   );
@@ -118,6 +113,29 @@ function stemCoordinates(
     y.push(
       0,
       direction * (intensityValues[index] ?? 0),
+      null,
+    );
+  });
+
+  return { x, y };
+}
+
+function pairCoordinates(pairs: MatchedPair[]): {
+  x: Array<number | null>;
+  y: Array<number | null>;
+} {
+  const x: Array<number | null> = [];
+  const y: Array<number | null> = [];
+
+  pairs.forEach((pair) => {
+    x.push(
+      pair.experimentalMz,
+      pair.referenceMz,
+      null,
+    );
+    y.push(
+      pair.experimentalIntensity,
+      -pair.referenceIntensity,
       null,
     );
   });
@@ -149,6 +167,40 @@ function toleranceLabel(
     : "Non renseignée";
 }
 
+function medianAbsolute(values: number[]): number | null {
+  const finite = values
+    .filter(Number.isFinite)
+    .map(Math.abs)
+    .sort((left, right) => left - right);
+
+  if (finite.length === 0) {
+    return null;
+  }
+
+  const middle = Math.floor(finite.length / 2);
+  return finite.length % 2 === 0
+    ? (finite[middle - 1] + finite[middle]) / 2
+    : finite[middle];
+}
+
+function csvEscape(value: string | number | undefined): string {
+  if (value === undefined) {
+    return "";
+  }
+  const text = String(value);
+  return /[";,\n]/.test(text)
+    ? `"${text.replace(/"/g, '""')}"`
+    : text;
+}
+
+function safeFilename(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "") || "molecule";
+}
+
 export function MS2MirrorSpectrum({
   moleculeName,
   experimentalMz,
@@ -169,179 +221,170 @@ export function MS2MirrorSpectrum({
   const [open, setOpen] = useState(false);
 
   const data = useMemo(() => {
-    const experimentalMzs =
-      parseNumberArray(experimentalMz);
+    const experimentalMzs = parseNumberArray(experimentalMz);
     const experimentalValues = normalizePercent(
       parseNumberArray(experimentalIntensities),
     );
-
-    const referenceMzs =
-      parseNumberArray(referenceMz);
+    const referenceMzs = parseNumberArray(referenceMz);
     const referenceValues = normalizePercent(
       parseNumberArray(referenceIntensities),
     );
+    const experimentalIndices = parseNumberArray(
+      matchedExperimentalIndices,
+    ).map(Math.trunc);
+    const referenceIndices = parseNumberArray(
+      matchedReferenceIndices,
+    ).map(Math.trunc);
+    const errorsDa = parseNumberArray(massErrorsDa);
+    const errorsPpm = parseNumberArray(massErrorsPpm);
+
+    const pairCount = Math.min(
+      experimentalIndices.length,
+      referenceIndices.length,
+    );
+
+    const pairs: MatchedPair[] = [];
+    for (let position = 0; position < pairCount; position += 1) {
+      const experimentalIndex = experimentalIndices[position];
+      const referenceIndex = referenceIndices[position];
+      const experimentalPeakMz = experimentalMzs[experimentalIndex];
+      const referencePeakMz = referenceMzs[referenceIndex];
+
+      if (
+        experimentalPeakMz === undefined ||
+        referencePeakMz === undefined
+      ) {
+        continue;
+      }
+
+      pairs.push({
+        experimentalIndex,
+        referenceIndex,
+        experimentalMz: experimentalPeakMz,
+        referenceMz: referencePeakMz,
+        experimentalIntensity:
+          experimentalValues[experimentalIndex] ?? 0,
+        referenceIntensity:
+          referenceValues[referenceIndex] ?? 0,
+        errorDa: errorsDa[position],
+        errorPpm: errorsPpm[position],
+      });
+    }
 
     const experimentalMatches = new Set(
-      parseNumberArray(
-        matchedExperimentalIndices,
-      ).map(Math.trunc),
+      pairs.map((pair) => pair.experimentalIndex),
     );
-
     const referenceMatches = new Set(
-      parseNumberArray(
-        matchedReferenceIndices,
-      ).map(Math.trunc),
+      pairs.map((pair) => pair.referenceIndex),
     );
 
-    const errorsDa =
-      parseNumberArray(massErrorsDa);
-    const errorsPpm =
-      parseNumberArray(massErrorsPpm);
+    const experimentalPeaks = experimentalMzs.map((mz, index) => ({
+      mz,
+      intensity: experimentalValues[index] ?? 0,
+      originalIndex: index,
+    }));
+    const referencePeaks = referenceMzs.map((mz, index) => ({
+      mz,
+      intensity: referenceValues[index] ?? 0,
+      originalIndex: index,
+    }));
 
-    const matchedExperimental = experimentalMzs
-      .map((mz, index) => ({
-        mz,
-        intensity:
-          experimentalValues[index] ?? 0,
-        originalIndex: index,
-      }))
-      .filter((peak) =>
-        experimentalMatches.has(
-          peak.originalIndex,
-        ),
-      );
-
-    const unmatchedExperimental = experimentalMzs
-      .map((mz, index) => ({
-        mz,
-        intensity:
-          experimentalValues[index] ?? 0,
-        originalIndex: index,
-      }))
-      .filter((peak) =>
-        !experimentalMatches.has(
-          peak.originalIndex,
-        ),
-      );
-
-    const matchedReference = referenceMzs
-      .map((mz, index) => ({
-        mz,
-        intensity:
-          referenceValues[index] ?? 0,
-        originalIndex: index,
-      }))
-      .filter((peak) =>
-        referenceMatches.has(
-          peak.originalIndex,
-        ),
-      );
-
-    const unmatchedReference = referenceMzs
-      .map((mz, index) => ({
-        mz,
-        intensity:
-          referenceValues[index] ?? 0,
-        originalIndex: index,
-      }))
-      .filter((peak) =>
-        !referenceMatches.has(
-          peak.originalIndex,
-        ),
-      );
-
-    const matchedExperimentalCoordinates =
-      stemCoordinates(
-        matchedExperimental.map(
-          (peak) => peak.mz,
-        ),
-        matchedExperimental.map(
-          (peak) => peak.intensity,
-        ),
-        1,
-      );
-
-    const unmatchedExperimentalCoordinates =
-      stemCoordinates(
-        unmatchedExperimental.map(
-          (peak) => peak.mz,
-        ),
-        unmatchedExperimental.map(
-          (peak) => peak.intensity,
-        ),
-        1,
-      );
-
-    const matchedReferenceCoordinates =
-      stemCoordinates(
-        matchedReference.map(
-          (peak) => peak.mz,
-        ),
-        matchedReference.map(
-          (peak) => peak.intensity,
-        ),
-        -1,
-      );
-
-    const unmatchedReferenceCoordinates =
-      stemCoordinates(
-        unmatchedReference.map(
-          (peak) => peak.mz,
-        ),
-        unmatchedReference.map(
-          (peak) => peak.intensity,
-        ),
-        -1,
-      );
-
-    const errorByExperimentalIndex =
-      new Map<number, {
-        da: number | undefined;
-        ppm: number | undefined;
-      }>();
-
-    [...experimentalMatches].forEach(
-      (index, position) => {
-        errorByExperimentalIndex.set(index, {
-          da: errorsDa[position],
-          ppm: errorsPpm[position],
-        });
-      },
+    const matchedExperimental = experimentalPeaks.filter((peak) =>
+      experimentalMatches.has(peak.originalIndex),
+    );
+    const unmatchedExperimental = experimentalPeaks.filter((peak) =>
+      !experimentalMatches.has(peak.originalIndex),
+    );
+    const matchedReference = referencePeaks.filter((peak) =>
+      referenceMatches.has(peak.originalIndex),
+    );
+    const unmatchedReference = referencePeaks.filter((peak) =>
+      !referenceMatches.has(peak.originalIndex),
     );
 
-    const matchedHover = matchedExperimental
-      .map((peak) => {
-        const error =
-          errorByExperimentalIndex.get(
-            peak.originalIndex,
-          );
+    const matchedExperimentalCoordinates = stemCoordinates(
+      matchedExperimental.map((peak) => peak.mz),
+      matchedExperimental.map((peak) => peak.intensity),
+      1,
+    );
+    const unmatchedExperimentalCoordinates = stemCoordinates(
+      unmatchedExperimental.map((peak) => peak.mz),
+      unmatchedExperimental.map((peak) => peak.intensity),
+      1,
+    );
+    const matchedReferenceCoordinates = stemCoordinates(
+      matchedReference.map((peak) => peak.mz),
+      matchedReference.map((peak) => peak.intensity),
+      -1,
+    );
+    const unmatchedReferenceCoordinates = stemCoordinates(
+      unmatchedReference.map((peak) => peak.mz),
+      unmatchedReference.map((peak) => peak.intensity),
+      -1,
+    );
+    const connections = pairCoordinates(pairs);
 
-        return [
-          "Expérimental apparié",
-          `m/z : ${peak.mz.toFixed(5)}`,
-          `Intensité : ${peak.intensity.toFixed(1)} %`,
-          error?.da !== undefined
-            ? `Erreur : ${error.da.toFixed(5)} Da`
-            : null,
-          error?.ppm !== undefined
-            ? `Erreur : ${error.ppm.toFixed(2)} ppm`
-            : null,
-        ]
-          .filter(Boolean)
-          .join("<br>");
-      });
+    const pairByExperimentalIndex = new Map(
+      pairs.map((pair) => [pair.experimentalIndex, pair]),
+    );
+    const pairByReferenceIndex = new Map(
+      pairs.map((pair) => [pair.referenceIndex, pair]),
+    );
+
+    const experimentalHover = matchedExperimental.map((peak) => {
+      const pair = pairByExperimentalIndex.get(peak.originalIndex);
+      return [
+        "Expérimental apparié",
+        `m/z : ${peak.mz.toFixed(5)}`,
+        `Intensité : ${peak.intensity.toFixed(1)} %`,
+        pair ? `Référence : ${pair.referenceMz.toFixed(5)}` : null,
+        pair?.errorDa !== undefined
+          ? `Erreur : ${pair.errorDa.toFixed(5)} Da`
+          : null,
+        pair?.errorPpm !== undefined
+          ? `Erreur : ${pair.errorPpm.toFixed(2)} ppm`
+          : null,
+      ].filter(Boolean).join("<br>");
+    });
+
+    const referenceHover = matchedReference.map((peak) => {
+      const pair = pairByReferenceIndex.get(peak.originalIndex);
+      return [
+        "Référence appariée",
+        `m/z : ${peak.mz.toFixed(5)}`,
+        `Intensité : ${peak.intensity.toFixed(1)} %`,
+        pair ? `Expérimental : ${pair.experimentalMz.toFixed(5)}` : null,
+        pair?.errorDa !== undefined
+          ? `Erreur exp. - réf. : ${pair.errorDa.toFixed(5)} Da`
+          : null,
+        pair?.errorPpm !== undefined
+          ? `Erreur exp. - réf. : ${pair.errorPpm.toFixed(2)} ppm`
+          : null,
+      ].filter(Boolean).join("<br>");
+    });
 
     const traces: Data[] = [
+      {
+        type: "scatter",
+        mode: "lines",
+        name: "Paires appariées",
+        x: connections.x,
+        y: connections.y,
+        line: {
+          color: "rgba(15, 118, 110, 0.30)",
+          width: 1,
+          dash: "dot",
+        },
+        hoverinfo: "skip",
+        showlegend: false,
+      },
       {
         type: "scatter",
         mode: "lines",
         name: "Expérimental apparié",
         x: matchedExperimentalCoordinates.x,
         y: matchedExperimentalCoordinates.y,
-        line: {
-          color: "#0f766e",
-          width: 3,
-        },
+        line: { color: "#0f766e", width: 3 },
         hoverinfo: "skip",
       },
       {
@@ -349,19 +392,11 @@ export function MS2MirrorSpectrum({
         mode: "markers",
         name: "Détails expérimentaux appariés",
         showlegend: false,
-        x: matchedExperimental.map(
-          (peak) => peak.mz,
-        ),
-        y: matchedExperimental.map(
-          (peak) => peak.intensity,
-        ),
-        marker: {
-          color: "#0f766e",
-          size: 7,
-        },
-        text: matchedHover,
-        hovertemplate:
-          "%{text}<extra></extra>",
+        x: matchedExperimental.map((peak) => peak.mz),
+        y: matchedExperimental.map((peak) => peak.intensity),
+        marker: { color: "#0f766e", size: 7 },
+        text: experimentalHover,
+        hovertemplate: "%{text}<extra></extra>",
       },
       {
         type: "scatter",
@@ -369,10 +404,7 @@ export function MS2MirrorSpectrum({
         name: "Expérimental non apparié",
         x: unmatchedExperimentalCoordinates.x,
         y: unmatchedExperimentalCoordinates.y,
-        line: {
-          color: "#d97706",
-          width: 2,
-        },
+        line: { color: "#d97706", width: 2 },
         hoverinfo: "skip",
       },
       {
@@ -381,11 +413,19 @@ export function MS2MirrorSpectrum({
         name: "Référence appariée",
         x: matchedReferenceCoordinates.x,
         y: matchedReferenceCoordinates.y,
-        line: {
-          color: "#0f766e",
-          width: 3,
-        },
+        line: { color: "#0f766e", width: 3 },
         hoverinfo: "skip",
+      },
+      {
+        type: "scatter",
+        mode: "markers",
+        name: "Détails référence appariée",
+        showlegend: false,
+        x: matchedReference.map((peak) => peak.mz),
+        y: matchedReference.map((peak) => -peak.intensity),
+        marker: { color: "#0f766e", size: 7 },
+        text: referenceHover,
+        hovertemplate: "%{text}<extra></extra>",
       },
       {
         type: "scatter",
@@ -393,18 +433,18 @@ export function MS2MirrorSpectrum({
         name: "Référence non appariée",
         x: unmatchedReferenceCoordinates.x,
         y: unmatchedReferenceCoordinates.y,
-        line: {
-          color: "#64748b",
-          width: 2,
-        },
+        line: { color: "#64748b", width: 2 },
         hoverinfo: "skip",
       },
     ];
 
     return {
       experimentalMzs,
+      experimentalValues,
       referenceMzs,
-      experimentalMatches,
+      referenceValues,
+      pairs,
+      medianAbsolutePpm: medianAbsolute(errorsPpm),
       traces,
     };
   }, [
@@ -418,6 +458,74 @@ export function MS2MirrorSpectrum({
     massErrorsPpm,
   ]);
 
+  function exportComparisonCsv() {
+    const pairByExperimentalIndex = new Map(
+      data.pairs.map((pair) => [pair.experimentalIndex, pair]),
+    );
+    const pairByReferenceIndex = new Map(
+      data.pairs.map((pair) => [pair.referenceIndex, pair]),
+    );
+
+  const rows: CsvCell[][] = [
+      [
+        "spectrum",
+        "index",
+        "mz",
+        "relative_intensity_percent",
+        "matched",
+        "paired_index",
+        "paired_mz",
+        "mass_error_da",
+        "mass_error_ppm",
+      ],
+    ];
+
+    data.experimentalMzs.forEach((mz, index) => {
+      const pair = pairByExperimentalIndex.get(index);
+      rows.push([
+        "experimental",
+        index,
+        mz,
+        data.experimentalValues[index] ?? 0,
+        pair ? "true" : "false",
+        pair?.referenceIndex,
+        pair?.referenceMz,
+        pair?.errorDa,
+        pair?.errorPpm,
+      ]);
+    });
+
+    data.referenceMzs.forEach((mz, index) => {
+      const pair = pairByReferenceIndex.get(index);
+      rows.push([
+        "reference",
+        index,
+        mz,
+        data.referenceValues[index] ?? 0,
+        pair ? "true" : "false",
+        pair?.experimentalIndex,
+        pair?.experimentalMz,
+        pair?.errorDa,
+        pair?.errorPpm,
+      ]);
+    });
+
+    const csv = rows
+      .map((row) => row.map(csvEscape).join(";"))
+      .join("\n");
+    const blob = new Blob([`\uFEFF${csv}`], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `comparaison_ms2_${safeFilename(moleculeName)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
   if (
     data.experimentalMzs.length === 0 ||
     data.referenceMzs.length === 0
@@ -428,25 +536,16 @@ export function MS2MirrorSpectrum({
   const layout: Partial<Layout> = {
     autosize: true,
     height: 480,
-    margin: {
-      l: 70,
-      r: 30,
-      t: 35,
-      b: 70,
-    },
+    margin: { l: 70, r: 30, t: 35, b: 70 },
     paper_bgcolor: "#ffffff",
     plot_bgcolor: "#ffffff",
     hovermode: "closest",
     xaxis: {
-      title: {
-        text: "m/z des fragments",
-      },
+      title: { text: "m/z des fragments" },
       automargin: true,
     },
     yaxis: {
-      title: {
-        text: "Intensité relative (%)",
-      },
+      title: { text: "Intensité relative (%)" },
       range: [-110, 110],
       tickvals: [-100, -50, 0, 50, 100],
       ticktext: ["100", "50", "0", "50", "100"],
@@ -455,11 +554,7 @@ export function MS2MirrorSpectrum({
       zerolinewidth: 1,
       automargin: true,
     },
-    legend: {
-      orientation: "h",
-      x: 0,
-      y: 1.13,
-    },
+    legend: { orientation: "h", x: 0, y: 1.13 },
   };
 
   const config: Partial<Config> = {
@@ -467,18 +562,10 @@ export function MS2MirrorSpectrum({
     displaylogo: false,
     scrollZoom: true,
     doubleClick: "reset",
-    modeBarButtonsToRemove: [
-      "select2d",
-      "lasso2d",
-    ],
+    modeBarButtonsToRemove: ["select2d", "lasso2d"],
     toImageButtonOptions: {
       format: "png",
-      filename: (
-        `spectre_ms2_${moleculeName}`
-          .normalize("NFKD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .replace(/[^a-zA-Z0-9_-]+/g, "_")
-      ),
+      filename: `spectre_ms2_${safeFilename(moleculeName)}`,
       width: 1600,
       height: 1000,
       scale: 1,
@@ -494,10 +581,7 @@ export function MS2MirrorSpectrum({
       }
     >
       <summary>
-        <span>
-          Spectres MS2 expérimental et de référence
-        </span>
-
+        <span>Spectres MS2 expérimental et de référence</span>
         <strong>
           {similarityScore !== null
             ? `Score ${similarityScore.toFixed(3)}`
@@ -509,51 +593,54 @@ export function MS2MirrorSpectrum({
         <div className="molecule-ms2-spectrum-content">
           <div className="molecule-ms2-spectrum-summary">
             <span>
-              Pics appariés :
-              {" "}
-              <strong>
-                {data.experimentalMatches.size}
-              </strong>
-              {" / "}
-              {data.experimentalMzs.length}
-              {" expérimentaux"}
+              Pics appariés : <strong>{data.pairs.length}</strong>
+              {" / "}{data.experimentalMzs.length}{" expérimentaux"}
             </span>
-
             <span>
-              Référence :
-              {" "}
-              <strong>
-                {data.referenceMzs.length} pics
-              </strong>
+              Référence : <strong>{data.referenceMzs.length} pics</strong>
             </span>
-
             <span>
-              Énergie :
-              {" "}
+              Énergie :{" "}
               <strong>
-                {collisionEnergy === null ||
-                collisionEnergy === undefined
+                {collisionEnergy === null || collisionEnergy === undefined
                   ? "Non renseignée"
                   : String(collisionEnergy)}
               </strong>
             </span>
-
             <span>
-              Tolérance :
-              {" "}
+              Tolérance :{" "}
               <strong>
                 {toleranceLabel(
-                  String(
-                    toleranceMode ??
-                    "absolute_da",
-                  ),
+                  String(toleranceMode ?? "absolute_da"),
                   toleranceDa,
                   tolerancePpm,
                   toleranceDaMin,
                 )}
               </strong>
             </span>
+            <span>
+              Erreur absolue médiane :{" "}
+              <strong>
+                {data.medianAbsolutePpm !== null
+                  ? `${data.medianAbsolutePpm.toFixed(2)} ppm`
+                  : "Non disponible"}
+              </strong>
+            </span>
+            <button
+              type="button"
+              className="molecule-ms2-csv-button"
+              onClick={exportComparisonCsv}
+            >
+              Exporter CSV
+            </button>
           </div>
+
+          {data.pairs.length === 0 && (
+            <div className="molecule-ms2-no-match">
+              Le spectre de référence est disponible, mais aucun fragment
+              n’est apparié dans la tolérance sélectionnée.
+            </div>
+          )}
 
           <Suspense
             fallback={
@@ -567,10 +654,7 @@ export function MS2MirrorSpectrum({
               layout={layout}
               config={config}
               useResizeHandler
-              style={{
-                width: "100%",
-                height: "480px",
-              }}
+              style={{ width: "100%", height: "480px" }}
             />
           </Suspense>
         </div>
