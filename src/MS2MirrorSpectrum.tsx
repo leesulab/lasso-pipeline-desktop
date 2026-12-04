@@ -183,6 +183,24 @@ function medianAbsolute(values: number[]): number | null {
     : finite[middle];
 }
 
+function signedNumber(
+  value: number | undefined,
+  digits: number,
+): string {
+  if (
+    value === undefined ||
+    !Number.isFinite(value)
+  ) {
+    return "Non disponible";
+  }
+
+  return new Intl.NumberFormat("fr-FR", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    signDisplay: "always",
+  }).format(value);
+}
+
 function csvEscape(value: string | number | undefined): string {
   if (value === undefined) {
     return "";
@@ -657,6 +675,119 @@ export function MS2MirrorSpectrum({
               style={{ width: "100%", height: "480px" }}
             />
           </Suspense>
+                  {data.pairs.length > 0 && (
+            <div className="molecule-ms2-pair-table">
+              <header>
+                <div>
+                  <strong>
+                    Fragments appariés
+                  </strong>
+
+                  <span>
+                    Appariement univoque retenu pour
+                    le calcul du score cosinus
+                  </span>
+                </div>
+
+                <span>
+                  {data.pairs.length} paire(s)
+                </span>
+              </header>
+
+              <div className="molecule-ms2-pair-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Pic</th>
+                      <th>m/z expérimental</th>
+                      <th>m/z référence</th>
+                      <th>Erreur Da</th>
+                      <th>Erreur ppm</th>
+                      <th>Intensité exp.</th>
+                      <th>Intensité réf.</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {data.pairs
+                      .slice()
+                      .sort(
+                        (left, right) =>
+                          Math.abs(
+                            left.errorPpm ??
+                            Number.POSITIVE_INFINITY,
+                          )
+                          -
+                          Math.abs(
+                            right.errorPpm ??
+                            Number.POSITIVE_INFINITY,
+                          ),
+                      )
+                      .map((pair, index) => (
+                        <tr
+                          key={
+                            `${pair.experimentalIndex}-`
+                            + `${pair.referenceIndex}`
+                          }
+                        >
+                          <td>{index + 1}</td>
+
+                          <td>
+                            {pair.experimentalMz.toFixed(5)}
+                          </td>
+
+                          <td>
+                            {pair.referenceMz.toFixed(5)}
+                          </td>
+
+                          <td
+                            className={
+                              pair.errorDa === undefined
+                                ? ""
+                                : pair.errorDa >= 0
+                                  ? "is-positive"
+                                  : "is-negative"
+                            }
+                          >
+                            {signedNumber(
+                              pair.errorDa,
+                              5,
+                            )}
+                          </td>
+
+                          <td
+                            className={
+                              pair.errorPpm === undefined
+                                ? ""
+                                : pair.errorPpm >= 0
+                                  ? "is-positive"
+                                  : "is-negative"
+                            }
+                          >
+                            {signedNumber(
+                              pair.errorPpm,
+                              2,
+                            )}
+                          </td>
+
+                          <td>
+                            {pair.experimentalIntensity
+                              .toFixed(1)}
+                            {" %"}
+                          </td>
+
+                          <td>
+                            {pair.referenceIntensity
+                              .toFixed(1)}
+                            {" %"}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </details>
