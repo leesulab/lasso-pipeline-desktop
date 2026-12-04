@@ -712,6 +712,12 @@ export type ConfidenceDistributionEntry = {
   featureCount: number;
 };
 
+export type MS2StatusDistributionEntry = {
+  status: string;
+  rowCount: number;
+  featureCount: number;
+};
+
 export type SampleIdentificationStatistics = {
   sampleName: string;
   uniqueFeatureCount: number;
@@ -735,6 +741,20 @@ export type IdentificationResultSummary = {
     SampleIdentificationStatistics[];
   confidenceDistribution:
     ConfidenceDistributionEntry[];
+  ms2SummaryAvailable: boolean;
+  ms2DatabaseReferenceCount: number;
+  ms2ExperimentalSpectrumCount: number;
+  ms2ComparisonCount: number;
+  ms2PositiveCount: number;
+  ms2BelowThresholdCount: number;
+  ms2NoMatchedPeaksCount: number;
+  ms2NotComparedCount: number;
+  ms2PositiveRate: number | null;
+  ms2MedianSimilarityScore: number | null;
+  ms2MaxSimilarityScore: number | null;
+  ms2MedianMatchedPeakCount: number | null;
+  ms2StatusDistribution:
+    MS2StatusDistributionEntry[];
 };
 
 type ApiConfidenceDistributionEntry = {
@@ -766,6 +786,23 @@ type ApiIdentificationResultSummary = {
     ApiSampleIdentificationStatistics[];
   confidence_distribution:
     ApiConfidenceDistributionEntry[];
+  ms2_summary_available: boolean;
+  ms2_database_reference_count: number;
+  ms2_experimental_spectrum_count: number;
+  ms2_comparison_count: number;
+  ms2_positive_count: number;
+  ms2_below_threshold_count: number;
+  ms2_no_matched_peaks_count: number;
+  ms2_not_compared_count: number;
+  ms2_positive_rate: number | null;
+  ms2_median_similarity_score: number | null;
+  ms2_max_similarity_score: number | null;
+  ms2_median_matched_peak_count: number | null;
+  ms2_status_distribution: Array<{
+    status: string;
+    row_count: number;
+    feature_count: number;
+  }>;
 };
 
 export async function fetchIdentificationResultSummary(
@@ -823,6 +860,38 @@ export async function fetchIdentificationResultSummary(
             entry.feature_count,
         }),
       ),
+    ms2SummaryAvailable:
+      summary.ms2_summary_available ?? false,
+    ms2DatabaseReferenceCount:
+      summary.ms2_database_reference_count ?? 0,
+    ms2ExperimentalSpectrumCount:
+      summary.ms2_experimental_spectrum_count ?? 0,
+    ms2ComparisonCount:
+      summary.ms2_comparison_count ?? 0,
+    ms2PositiveCount:
+      summary.ms2_positive_count ?? 0,
+    ms2BelowThresholdCount:
+      summary.ms2_below_threshold_count ?? 0,
+    ms2NoMatchedPeaksCount:
+      summary.ms2_no_matched_peaks_count ?? 0,
+    ms2NotComparedCount:
+      summary.ms2_not_compared_count ?? 0,
+    ms2PositiveRate:
+      summary.ms2_positive_rate ?? null,
+    ms2MedianSimilarityScore:
+      summary.ms2_median_similarity_score ?? null,
+    ms2MaxSimilarityScore:
+      summary.ms2_max_similarity_score ?? null,
+    ms2MedianMatchedPeakCount:
+      summary.ms2_median_matched_peak_count ?? null,
+    ms2StatusDistribution:
+      (
+        summary.ms2_status_distribution ?? []
+      ).map((entry) => ({
+        status: entry.status,
+        rowCount: entry.row_count,
+        featureCount: entry.feature_count,
+      })),
   };
 }
 

@@ -1,4 +1,5 @@
 import {
+  Atom,
   Database,
   FlaskConical,
   Gauge,
@@ -151,6 +152,21 @@ export function IdentificationSummaryPanel({
       ),
     );
 
+  const ms2StatusLabels: Record<string, string> = {
+    above_threshold: "Comparaisons positives",
+    below_threshold: "Sous le seuil",
+    no_matched_peaks: "Aucun fragment apparié",
+    not_compared: "Non comparées",
+    not_available: "Aucune référence",
+  };
+
+  const maximumMs2StatusRows = Math.max(
+    1,
+    ...summary.ms2StatusDistribution.map(
+      (entry) => entry.rowCount,
+    ),
+  );
+
   return (
     <div className="identification-summary">
       <div className="identification-summary-grid">
@@ -197,7 +213,172 @@ export function IdentificationSummaryPanel({
           );
         })}
       </div>
+      {summary.ms2SummaryAvailable && (
+        <article className="ms2-summary-panel">
+          <header>
+            <div>
+              <h4>Synthèse des comparaisons MS2</h4>
+              <p>
+                Couverture, résultats et qualité des
+                comparaisons spectrales.
+              </p>
+            </div>
 
+            <span>
+              {formatPercent(
+                summary.ms2PositiveRate ?? 0,
+              )}
+              {" positives"}
+            </span>
+          </header>
+
+          <div className="ms2-summary-metrics">
+            <button
+              type="button"
+              onClick={() =>
+                onShowFilteredFeatures([
+                  {
+                    column: "has_ms2_db",
+                    operator: "eq",
+                    value: 1,
+                  },
+                ])
+              }
+            >
+              <Atom size={17} />
+              <span>Références disponibles</span>
+              <strong>
+                {formatInteger(
+                  summary.ms2DatabaseReferenceCount,
+                )}
+              </strong>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onShowFilteredFeatures([
+                  {
+                    column:
+                      "ms2_comparison_performed",
+                    operator: "eq",
+                    value: true,
+                  },
+                ])
+              }
+            >
+              <Microscope size={17} />
+              <span>Comparaisons exécutées</span>
+              <strong>
+                {formatInteger(
+                  summary.ms2ComparisonCount,
+                )}
+              </strong>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onShowFilteredFeatures([
+                  {
+                    column:
+                      "ms2_comparison_status",
+                    operator: "eq",
+                    value: "above_threshold",
+                  },
+                ])
+              }
+            >
+              <Target size={17} />
+              <span>Comparaisons positives</span>
+              <strong>
+                {formatInteger(
+                  summary.ms2PositiveCount,
+                )}
+              </strong>
+            </button>
+
+            <div>
+              <Gauge size={17} />
+              <span>Score médian</span>
+              <strong>
+                {formatScore(
+                  summary.ms2MedianSimilarityScore,
+                )}
+              </strong>
+            </div>
+
+            <div>
+              <Gauge size={17} />
+              <span>Score maximal</span>
+              <strong>
+                {formatScore(
+                  summary.ms2MaxSimilarityScore,
+                )}
+              </strong>
+            </div>
+
+            <div>
+              <Layers3 size={17} />
+              <span>Pics appariés médians</span>
+              <strong>
+                {summary.ms2MedianMatchedPeakCount ===
+                null
+                  ? "Non disponible"
+                  : new Intl.NumberFormat("fr-FR", {
+                      maximumFractionDigits: 1,
+                    }).format(
+                      summary
+                        .ms2MedianMatchedPeakCount,
+                    )}
+              </strong>
+            </div>
+          </div>
+
+          <div className="ms2-status-bars">
+            {summary.ms2StatusDistribution.map(
+              (entry) => (
+                <button
+                  type="button"
+                  key={entry.status}
+                  onClick={() =>
+                    onShowFilteredFeatures([
+                      {
+                        column:
+                          "ms2_comparison_status",
+                        operator: "eq",
+                        value: entry.status,
+                      },
+                    ])
+                  }
+                >
+                  <span>
+                    {ms2StatusLabels[entry.status] ??
+                      entry.status}
+                  </span>
+
+                  <div>
+                    <i
+                      style={{
+                        width: `${
+                          (
+                            entry.rowCount /
+                            maximumMs2StatusRows
+                          ) * 100
+                        }%`,
+                      }}
+                    />
+                  </div>
+
+                  <strong>
+                    {formatInteger(entry.rowCount)}
+                  </strong>
+                </button>
+              ),
+            )}
+          </div>
+        </article>
+      )}
       <article className="confidence-summary">
         <header>
           <div>

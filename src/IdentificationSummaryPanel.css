@@ -270,3 +270,144 @@
   background: #ccfbf1;
   color: #115e59;
 }
+.ms2-summary-panel {
+  overflow: hidden;
+  border: 1px solid #99f6e4;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.ms2-summary-panel > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #ccfbf1;
+  padding: 12px 14px;
+  background: #f0fdfa;
+}
+
+.ms2-summary-panel h4,
+.ms2-summary-panel p {
+  margin: 0;
+}
+
+.ms2-summary-panel h4 {
+  color: #134e4a;
+  font-size: 13px;
+}
+
+.ms2-summary-panel p {
+  margin-top: 3px;
+  color: #64748b;
+  font-size: 10px;
+}
+
+.ms2-summary-panel > header > span {
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: #ffffff;
+  color: #0f766e;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.ms2-summary-metrics {
+  display: grid;
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+}
+
+.ms2-summary-metrics > button,
+.ms2-summary-metrics > div {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 8px;
+  border: 0;
+  border-right: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f5f9;
+  padding: 11px 12px;
+  background: #ffffff;
+  color: #475569;
+  text-align: left;
+}
+
+.ms2-summary-metrics > button {
+  cursor: pointer;
+}
+
+.ms2-summary-metrics > button:hover {
+  background: #f0fdfa;
+}
+
+.ms2-summary-metrics svg {
+  grid-row: 1 / span 2;
+  color: #0f766e;
+}
+
+.ms2-summary-metrics span {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ms2-summary-metrics strong {
+  color: #1e293b;
+  font-size: 15px;
+}
+
+.ms2-status-bars {
+  padding: 10px 12px;
+}
+
+.ms2-status-bars > button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 180px 1fr 54px;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  padding: 6px 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ms2-status-bars > button:hover {
+  background: #f8fafc;
+}
+
+.ms2-status-bars span,
+.ms2-status-bars strong {
+  color: #475569;
+  font-size: 10px;
+}
+
+.ms2-status-bars strong {
+  text-align: right;
+}
+
+.ms2-status-bars div {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.ms2-status-bars i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #14b8a6;
+}
+
+@media (max-width: 760px) {
+  .ms2-summary-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .ms2-status-bars > button {
+    grid-template-columns: 135px 1fr 42px;
+  }
+}
