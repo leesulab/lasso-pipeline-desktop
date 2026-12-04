@@ -2711,3 +2711,81 @@ button:disabled {
     max-height: 300px;
   }
 }
+
+.molecule-ms2-spectrum-details {
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid #99f6e4;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.molecule-ms2-spectrum-details > summary {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  padding: 10px 13px;
+  background: #f0fdfa;
+  color: #134e4a;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.molecule-ms2-spectrum-details > summary:hover {
+  background: #ccfbf1;
+}
+
+.molecule-ms2-spectrum-details > summary strong {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: #ffffff;
+  color: #0f766e;
+  font-size: 10px;
+}
+
+.molecule-ms2-spectrum-content {
+  border-top: 1px solid #99f6e4;
+  padding: 12px;
+  background: #ffffff;
+}
+
+.molecule-ms2-spectrum-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.molecule-ms2-spectrum-summary > span {
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.molecule-ms2-spectrum-summary strong {
+  color: #0f766e;
+}
+
+.molecule-ms2-spectrum-content .js-plotly-plot,
+.molecule-ms2-spectrum-content .plot-container,
+.molecule-ms2-spectrum-content .svg-container {
+  width: 100% !important;
+}
+
+@media (max-width: 760px) {
+  .molecule-ms2-spectrum-details > summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .molecule-ms2-spectrum-content {
+    padding: 8px;
+  }
+}

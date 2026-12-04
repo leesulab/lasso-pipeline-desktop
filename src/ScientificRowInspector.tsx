@@ -13,6 +13,9 @@ import type {
   PipelineTableCell,
   PipelineTableColumn,
 } from "./api";
+import {
+  MS2MirrorSpectrum,
+} from "./MS2MirrorSpectrum";
 
 type ScientificRowInspectorProps = {
   columns: PipelineTableColumn[];
@@ -272,6 +275,51 @@ export function ScientificRowInspector({
 
   const ms2SimilarityScore =
     numericValue(row.ms2_similarity_score);
+
+  const ms2ReferenceMz =
+    row.ms2_reference_peaks_mz;
+
+  const ms2ReferenceIntensities =
+    row.ms2_reference_peaks_intensities;
+
+  const ms2MatchedExperimentalIndices =
+    row.ms2_matched_experimental_indices;
+
+  const ms2MatchedReferenceIndices =
+    row.ms2_matched_reference_indices;
+
+  const ms2MatchedMassErrorsDa =
+    row.ms2_matched_mass_errors_da;
+
+  const ms2MatchedMassErrorsPpm =
+    row.ms2_matched_mass_errors_ppm;
+
+  const ms2ReferenceCollisionEnergy =
+    row.ms2_reference_collision_energy;
+
+  const ms2SimilarityToleranceMode =
+    row.ms2_similarity_tolerance_mode;
+
+  const ms2SimilarityToleranceDa =
+    numericValue(
+      row.ms2_similarity_tolerance_da,
+    );
+
+  const ms2SimilarityTolerancePpm =
+    numericValue(
+      row.ms2_similarity_tolerance_ppm,
+    );
+
+  const ms2SimilarityToleranceDaMin =
+    numericValue(
+      row.ms2_similarity_tolerance_da_min,
+    );
+
+  const hasMs2ReferenceSpectrum =
+    hasNonEmptyArrayValue(ms2ReferenceMz) &&
+    hasNonEmptyArrayValue(
+      ms2ReferenceIntensities,
+    );
 
   /*
    * Les nouvelles sorties utilisent les noms canoniques sans
@@ -705,6 +753,53 @@ export function ScientificRowInspector({
               />
             </div>
           </section>
+
+          {hasObservedMs2Spectrum &&
+          hasMs2ReferenceSpectrum && (
+            <MS2MirrorSpectrum
+              moleculeName={moleculeName}
+              experimentalMz={
+                experimentalMs2Mz
+              }
+              experimentalIntensities={
+                experimentalMs2Intensities
+              }
+              referenceMz={ms2ReferenceMz}
+              referenceIntensities={
+                ms2ReferenceIntensities
+              }
+              matchedExperimentalIndices={
+                ms2MatchedExperimentalIndices
+              }
+              matchedReferenceIndices={
+                ms2MatchedReferenceIndices
+              }
+              massErrorsDa={
+                ms2MatchedMassErrorsDa
+              }
+              massErrorsPpm={
+                ms2MatchedMassErrorsPpm
+              }
+              similarityScore={
+                ms2SimilarityScore
+              }
+              collisionEnergy={
+                ms2ReferenceCollisionEnergy
+              }
+              toleranceMode={
+                ms2SimilarityToleranceMode
+              }
+              toleranceDa={
+                ms2SimilarityToleranceDa
+              }
+              tolerancePpm={
+                ms2SimilarityTolerancePpm
+              }
+              toleranceDaMin={
+                ms2SimilarityToleranceDaMin
+              }
+            />
+          )}
 
           {hasObservedMs2Spectrum && (
             <section className="molecule-detail-section">

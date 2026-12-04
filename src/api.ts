@@ -573,7 +573,9 @@ export type PipelineTableCell =
   | boolean
   | number
   | string
-  | null;
+  | null
+  | number[]
+  | string[];
 
 export type PipelineTableFilterOperator =
   | "eq"
@@ -646,6 +648,11 @@ export async function fetchPipelineTablePreview(
   const query = new URLSearchParams({
     offset: String(offset),
     limit: String(limit),
+
+    // Les Parquet d’un job peuvent être régénérés avec un
+    // schéma enrichi. Éviter qu’un aperçu antérieur reste
+    // en cache dans le WebView Tauri.
+    _ts: String(Date.now()),
   });
 
   if (options.columns?.length) {
@@ -670,14 +677,17 @@ export async function fetchPipelineTablePreview(
     );
   }
 
+  const previewUrl =
+    `/api/v1/jobs/${encodeURIComponent(
+      jobId,
+    )}/tables/${encodeURIComponent(
+      resultId,
+    )}/preview?${query.toString()}`;
+
   const preview =
     await apiRequest<ApiPipelineTablePreview>(
       backend,
-      `/api/v1/jobs/${encodeURIComponent(
-        jobId,
-      )}/tables/${encodeURIComponent(
-        resultId,
-      )}/preview?${query.toString()}`,
+      previewUrl,
     );
 
   return {
