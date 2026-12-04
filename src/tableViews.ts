@@ -34,6 +34,20 @@ const identifiedFeatureColumns = [
   "confidence_level",
 ];
 
+const ms2ComparisonColumns = [
+  "feature_idx",
+  "source_sample",
+  "match_name",
+  "match_adduct",
+  "confidence_level",
+  "ms2_comparison_status",
+  "ms2_similarity_score",
+  "ms2_score_threshold_used",
+  "ms2_score_margin",
+  "ms2_matched_peak_count",
+  "ms2_reference_collision_energy",
+];
+
 export const builtInTableViews:
 SavedTableView[] = [
   {
@@ -109,6 +123,101 @@ SavedTableView[] = [
     ],
     sortBy: "feature_idx",
     sortDirection: "asc",
+    pageSize: 50,
+  },
+    {
+    version: VIEW_VERSION,
+    id: "builtin-ms2-positive",
+    name: "MS2 · Comparaisons positives",
+    resultId: "identified-features",
+    builtIn: true,
+    createdAt: null,
+    columns: ms2ComparisonColumns,
+    filters: [
+      {
+        column: "ms2_comparison_status",
+        operator: "eq",
+        value: "above_threshold",
+      },
+    ],
+    sortBy: "ms2_similarity_score",
+    sortDirection: "desc",
+    pageSize: 50,
+  },
+  {
+    version: VIEW_VERSION,
+    id: "builtin-ms2-below-threshold",
+    name: "MS2 · Sous le seuil",
+    resultId: "identified-features",
+    builtIn: true,
+    createdAt: null,
+    columns: ms2ComparisonColumns,
+    filters: [
+      {
+        column: "ms2_comparison_status",
+        operator: "eq",
+        value: "below_threshold",
+      },
+    ],
+    sortBy: "ms2_score_margin",
+    sortDirection: "desc",
+    pageSize: 50,
+  },
+  {
+    version: VIEW_VERSION,
+    id: "builtin-ms2-no-matched-peaks",
+    name: "MS2 · Aucun fragment apparié",
+    resultId: "identified-features",
+    builtIn: true,
+    createdAt: null,
+    columns: ms2ComparisonColumns,
+    filters: [
+      {
+        column: "ms2_comparison_status",
+        operator: "eq",
+        value: "no_matched_peaks",
+      },
+    ],
+    sortBy: "feature_idx",
+    sortDirection: "asc",
+    pageSize: 50,
+  },
+  {
+    version: VIEW_VERSION,
+    id: "builtin-ms2-not-compared",
+    name: "MS2 · Non comparées",
+    resultId: "identified-features",
+    builtIn: true,
+    createdAt: null,
+    columns: ms2ComparisonColumns,
+    filters: [
+      {
+        column: "ms2_comparison_status",
+        operator: "eq",
+        value: "not_compared",
+      },
+    ],
+    sortBy: "confidence_level",
+    sortDirection: "asc",
+    pageSize: 50,
+  },
+  {
+    version: VIEW_VERSION,
+    id: "builtin-ms2-confidence",
+    name: "MS2 · Score appliqué à la confiance",
+    resultId: "identified-features",
+    builtIn: true,
+    createdAt: null,
+    columns: ms2ComparisonColumns,
+    filters: [
+      {
+        column: "ms2_score_applied_to_confidence",
+        operator: "eq",
+        value: true,
+      },
+    ],
+    sortBy: "ms2_similarity_score",
+    sortDirection: "desc",
     pageSize: 50,
   },
 ];
@@ -225,13 +334,47 @@ export function createUserTableView(
 export function tableViewsForResult(
   resultId: string,
   userViews: SavedTableView[],
+  availableColumnNames?: Iterable<string>,
 ): SavedTableView[] {
+  const availableColumns =
+    availableColumnNames === undefined
+      ? null
+      : new Set(availableColumnNames);
+
   return [
     ...builtInTableViews,
     ...userViews,
-  ].filter(
-    (view) => view.resultId === resultId,
-  );
+  ].filter((view) => {
+    if (view.resultId !== resultId) {
+      return false;
+    }
+
+    /*
+     * Les vues utilisateur restent visibles : leur application
+     * élimine déjà les colonnes et filtres devenus invalides.
+     */
+    if (
+      !view.builtIn ||
+      availableColumns === null
+    ) {
+      return true;
+    }
+
+    const requiredColumns = new Set([
+      ...view.columns,
+      ...view.filters.map(
+        (filter) => filter.column,
+      ),
+      ...(view.sortBy
+        ? [view.sortBy]
+        : []),
+    ]);
+
+    return [...requiredColumns].every(
+      (column) =>
+        availableColumns.has(column),
+    );
+  });
 }
 
 export type TableViewsFile = {

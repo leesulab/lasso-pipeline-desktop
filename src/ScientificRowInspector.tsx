@@ -13,6 +13,9 @@ import type {
   PipelineTableCell,
   PipelineTableColumn,
 } from "./api";
+import {
+  MS2MirrorSpectrum,
+} from "./MS2MirrorSpectrum";
 
 type ScientificRowInspectorProps = {
   columns: PipelineTableColumn[];
@@ -273,6 +276,51 @@ export function ScientificRowInspector({
   const ms2SimilarityScore =
     numericValue(row.ms2_similarity_score);
 
+  const ms2ReferenceMz =
+    row.ms2_reference_peaks_mz;
+
+  const ms2ReferenceIntensities =
+    row.ms2_reference_peaks_intensities;
+
+  const ms2MatchedExperimentalIndices =
+    row.ms2_matched_experimental_indices;
+
+  const ms2MatchedReferenceIndices =
+    row.ms2_matched_reference_indices;
+
+  const ms2MatchedMassErrorsDa =
+    row.ms2_matched_mass_errors_da;
+
+  const ms2MatchedMassErrorsPpm =
+    row.ms2_matched_mass_errors_ppm;
+
+  const ms2ReferenceCollisionEnergy =
+    row.ms2_reference_collision_energy;
+
+  const ms2SimilarityToleranceMode =
+    row.ms2_similarity_tolerance_mode;
+
+  const ms2SimilarityToleranceDa =
+    numericValue(
+      row.ms2_similarity_tolerance_da,
+    );
+
+  const ms2SimilarityTolerancePpm =
+    numericValue(
+      row.ms2_similarity_tolerance_ppm,
+    );
+
+  const ms2SimilarityToleranceDaMin =
+    numericValue(
+      row.ms2_similarity_tolerance_da_min,
+    );
+
+  const hasMs2ReferenceSpectrum =
+    hasNonEmptyArrayValue(ms2ReferenceMz) &&
+    hasNonEmptyArrayValue(
+      ms2ReferenceIntensities,
+    );
+
   /*
    * Les nouvelles sorties utilisent les noms canoniques sans
    * suffixe. Les variantes _x/_y restent prises en charge pour
@@ -293,6 +341,112 @@ export function ScientificRowInspector({
     hasNonEmptyArrayValue(
       experimentalMs2Intensities,
     );
+
+  const ms2MatchedPeakCount =
+    numericValue(row.ms2_matched_peak_count);
+
+  const ms2ScoreThreshold =
+    numericValue(
+      row.ms2_score_threshold_used,
+    ) ?? 0.2;
+
+  const ms2ScoreMargin =
+    numericValue(row.ms2_score_margin);
+
+  const ms2ComparisonPerformed =
+    isTruthy(row.ms2_comparison_performed);
+
+  const ms2ScoreAppliedToConfidence =
+    isTruthy(
+      row.ms2_score_applied_to_confidence,
+    );
+
+  const explicitMs2ComparisonStatus =
+    hasValue(row.ms2_comparison_status)
+      ? String(row.ms2_comparison_status)
+      : null;
+
+  /*
+   * Les nouveaux jobs fournissent le statut canonique.
+   * Le calcul de secours maintient un affichage utile pour
+   * les anciens résultats ne possédant pas cette colonne.
+   */
+  const ms2ComparisonStatus =
+    explicitMs2ComparisonStatus ??
+    (
+      !hasMs2DatabaseReference
+        ? "not_available"
+        : !hasObservedMs2Spectrum
+          ? "not_compared"
+          : (
+              ms2SimilarityScore !== null &&
+              ms2SimilarityScore >= ms2ScoreThreshold
+            )
+            ? "above_threshold"
+            : (
+                ms2SimilarityScore !== null &&
+                ms2SimilarityScore > 0
+              )
+              ? "below_threshold"
+              : "not_compared"
+    );
+
+  const ms2StatusPresentation: Record<
+    string,
+    {
+      label: string;
+      className: string;
+      interpretation: string;
+    }
+  > = {
+    not_available: {
+      label: "Aucune référence MS2",
+      className: "molecule-status-neutral",
+      interpretation: (
+        "Aucun spectre MS2 de référence compatible "
+        + "n’est disponible dans la base."
+      ),
+    },
+    not_compared: {
+      label: "Comparaison non exécutée",
+      className: "molecule-status-neutral",
+      interpretation: (
+        "La comparaison n’a pas pu être exécutée, "
+        + "faute de spectre expérimental ou de référence "
+        + "exploitable."
+      ),
+    },
+    no_matched_peaks: {
+      label: "Aucun fragment apparié",
+      className: "molecule-status-warning",
+      interpretation: (
+        "Le spectre expérimental et la référence sont "
+        + "disponibles, mais aucun fragment ne respecte "
+        + "la tolérance sélectionnée."
+      ),
+    },
+    below_threshold: {
+      label: "Comparaison sous le seuil",
+      className: "molecule-status-warning",
+      interpretation: (
+        "Des fragments sont appariés, mais le score de "
+        + "similarité reste inférieur au seuil demandé."
+      ),
+    },
+    above_threshold: {
+      label: "Comparaison positive",
+      className: "molecule-status-positive",
+      interpretation: (
+        "Le score de similarité atteint ou dépasse le "
+        + "seuil MS2 configuré."
+      ),
+    },
+  };
+
+  const ms2Status =
+    ms2StatusPresentation[
+      ms2ComparisonStatus
+    ] ?? ms2StatusPresentation.not_compared;
 
   const ms2ScanCount =
     numericValue(row.ms2_scan_count);
@@ -348,10 +502,6 @@ export function ScientificRowInspector({
   const isMs2Consensus =
     isTruthy(row.ms2_consensus);
 
-  const hasMs2Comparison =
-    hasObservedMs2Spectrum &&
-    ms2SimilarityScore !== null &&
-    ms2SimilarityScore > 0;
 
   const ecotoxicologyValues = {
     daphnia: numericValue(
@@ -605,30 +755,8 @@ export function ScientificRowInspector({
             <header>
               <h4>Informations MS2</h4>
 
-              <span
-                className={
-                  hasMs2Comparison
-                    ? "molecule-status-positive"
-                    : "molecule-status-neutral"
-                }
-              >
-                {hasMs2Comparison
-                  ? "Comparaison MS2 disponible"
-                  : hasObservedMs2Spectrum
-                    ? (
-                        hasMs2DatabaseReference
-                          ? (
-                              "Consensus extrait, "
-                              + "comparaison non concluante"
-                            )
-                          : "Consensus expérimental extrait"
-                      )
-                    : hasMs2DatabaseReference
-                      ? (
-                          "Référence en base, "
-                          + "aucun spectre observé"
-                        )
-                      : "Aucune donnée MS2"}
+              <span className={ms2Status.className}>
+                {ms2Status.label}
               </span>
             </header>
 
@@ -656,55 +784,140 @@ export function ScientificRowInspector({
               />
 
               <ScientificField
+                label="Comparaison exécutée"
+                value={
+                  ms2ComparisonPerformed
+                    ? "Oui"
+                    : "Non"
+                }
+              />
+
+              <ScientificField
+                label="Fragments appariés"
+                value={
+                  ms2ComparisonPerformed
+                    ? ms2MatchedPeakCount
+                    : "Non calculé"
+                }
+                digits={
+                  ms2ComparisonPerformed
+                    ? 0
+                    : undefined
+                }
+              />
+
+              <ScientificField
                 label="Score de similarité MS2"
                 value={
-                  hasObservedMs2Spectrum
-                  && ms2SimilarityScore !== null
+                  ms2ComparisonPerformed &&
+                  ms2SimilarityScore !== null
                     ? ms2SimilarityScore
                     : "Non calculé"
                 }
                 digits={
-                  hasObservedMs2Spectrum
+                  ms2ComparisonPerformed
                     ? 3
                     : undefined
                 }
               />
 
               <ScientificField
-                label="Interprétation"
+                label="Seuil MS2 utilisé"
                 value={
-                  hasMs2Comparison
-                    ? "Comparaison spectrale exploitable"
-                    : hasObservedMs2Spectrum
-                      ? (
-                          hasMs2DatabaseReference
-                            ? (
-                                "Un spectre expérimental a été "
-                                + "extrait et une référence MS2 "
-                                + "existe, mais aucun score de "
-                                + "similarité positif n’a été "
-                                + "obtenu."
-                              )
-                            : (
-                                "Un spectre expérimental a été "
-                                + "extrait, mais aucune référence "
-                                + "MS2 compatible n’est disponible."
-                              )
-                        )
-                      : hasMs2DatabaseReference
-                        ? (
-                            "La molécule possède une référence "
-                            + "MS2, mais aucun spectre "
-                            + "expérimental n’a été extrait."
-                          )
-                        : (
-                            "Aucune référence ou comparaison "
-                            + "MS2 disponible."
-                          )
+                  ms2ComparisonPerformed
+                    ? ms2ScoreThreshold
+                    : "Non applicable"
                 }
+                digits={
+                  ms2ComparisonPerformed
+                    ? 3
+                    : undefined
+                }
+              />
+
+              <ScientificField
+                label="Marge par rapport au seuil"
+                value={
+                  ms2ComparisonPerformed &&
+                  ms2ScoreMargin !== null
+                    ? (
+                        ms2ScoreMargin >= 0
+                          ? `+${ms2ScoreMargin.toFixed(3)}`
+                          : ms2ScoreMargin.toFixed(3)
+                      )
+                    : "Non applicable"
+                }
+              />
+
+              <ScientificField
+                label="Effet sur la confiance"
+                value={
+                  ms2ComparisonPerformed
+                    ? (
+                        ms2ScoreAppliedToConfidence
+                          ? (
+                              "Score utilisé pour le "
+                              + "niveau de confiance"
+                            )
+                          : "Score informatif uniquement"
+                      )
+                    : "Aucun"
+                }
+              />
+
+              <ScientificField
+                label="Interprétation"
+                value={ms2Status.interpretation}
               />
             </div>
           </section>
+
+          {hasObservedMs2Spectrum &&
+          hasMs2ReferenceSpectrum && (
+            <MS2MirrorSpectrum
+              moleculeName={moleculeName}
+              experimentalMz={
+                experimentalMs2Mz
+              }
+              experimentalIntensities={
+                experimentalMs2Intensities
+              }
+              referenceMz={ms2ReferenceMz}
+              referenceIntensities={
+                ms2ReferenceIntensities
+              }
+              matchedExperimentalIndices={
+                ms2MatchedExperimentalIndices
+              }
+              matchedReferenceIndices={
+                ms2MatchedReferenceIndices
+              }
+              massErrorsDa={
+                ms2MatchedMassErrorsDa
+              }
+              massErrorsPpm={
+                ms2MatchedMassErrorsPpm
+              }
+              similarityScore={
+                ms2SimilarityScore
+              }
+              collisionEnergy={
+                ms2ReferenceCollisionEnergy
+              }
+              toleranceMode={
+                ms2SimilarityToleranceMode
+              }
+              toleranceDa={
+                ms2SimilarityToleranceDa
+              }
+              tolerancePpm={
+                ms2SimilarityTolerancePpm
+              }
+              toleranceDaMin={
+                ms2SimilarityToleranceDaMin
+              }
+            />
+          )}
 
           {hasObservedMs2Spectrum && (
             <section className="molecule-detail-section">

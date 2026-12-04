@@ -2711,3 +2711,202 @@ button:disabled {
     max-height: 300px;
   }
 }
+
+.molecule-ms2-spectrum-details {
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid #99f6e4;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.molecule-ms2-spectrum-details > summary {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  padding: 10px 13px;
+  background: #f0fdfa;
+  color: #134e4a;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.molecule-ms2-spectrum-details > summary:hover {
+  background: #ccfbf1;
+}
+
+.molecule-ms2-spectrum-details > summary strong {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: #ffffff;
+  color: #0f766e;
+  font-size: 10px;
+}
+
+.molecule-ms2-spectrum-content {
+  border-top: 1px solid #99f6e4;
+  padding: 12px;
+  background: #ffffff;
+}
+
+.molecule-ms2-spectrum-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.molecule-ms2-spectrum-summary > span {
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.molecule-ms2-spectrum-summary strong {
+  color: #0f766e;
+}
+
+.molecule-ms2-spectrum-content .js-plotly-plot,
+.molecule-ms2-spectrum-content .plot-container,
+.molecule-ms2-spectrum-content .svg-container {
+  width: 100% !important;
+}
+
+@media (max-width: 760px) {
+  .molecule-ms2-spectrum-details > summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .molecule-ms2-spectrum-content {
+    padding: 8px;
+  }
+}
+.molecule-ms2-csv-button {
+  border: 1px solid #14b8a6;
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: #ffffff;
+  color: #0f766e;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.molecule-ms2-csv-button:hover {
+  background: #ccfbf1;
+}
+
+.molecule-ms2-no-match {
+  margin-bottom: 10px;
+  border-left: 3px solid #d97706;
+  border-radius: 0 7px 7px 0;
+  padding: 8px 10px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.molecule-ms2-pair-table {
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.molecule-ms2-pair-table > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 9px 11px;
+  background: #f8fafc;
+}
+
+.molecule-ms2-pair-table > header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.molecule-ms2-pair-table > header strong {
+  color: #1e293b;
+  font-size: 11px;
+}
+
+.molecule-ms2-pair-table > header span {
+  color: #64748b;
+  font-size: 9px;
+}
+
+.molecule-ms2-pair-scroll {
+  max-height: 280px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.molecule-ms2-pair-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.molecule-ms2-pair-table th,
+.molecule-ms2-pair-table td {
+  border-bottom: 1px solid #f1f5f9;
+  padding: 7px 9px;
+  color: #334155;
+  font-size: 9px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.molecule-ms2-pair-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 750;
+}
+
+.molecule-ms2-pair-table th:first-child,
+.molecule-ms2-pair-table td:first-child {
+  text-align: center;
+}
+
+.molecule-ms2-pair-table td.is-positive {
+  color: #047857;
+}
+
+.molecule-ms2-pair-table td.is-negative {
+  color: #b45309;
+}
+
+.molecule-ms2-pair-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+@media (max-width: 760px) {
+  .molecule-ms2-pair-scroll {
+    max-height: 220px;
+  }
+}
+.molecule-status-warning {
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: #fffbeb;
+  color: #b45309;
+  font-size: 9px;
+  font-weight: 750;
+}

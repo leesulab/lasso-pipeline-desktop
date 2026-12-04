@@ -54,10 +54,25 @@ type ScientificTablePreviewProps = {
 };
 
 function formatCell(
-  value: boolean | number | string | null,
+  value: PipelineTableCell,
 ): string {
   if (value === null) {
     return "∅";
+  }
+
+  if (Array.isArray(value)) {
+    if (value.length === 0) {
+      return "[]";
+    }
+
+    const preview = value
+      .slice(0, 3)
+      .map(String)
+      .join(", ");
+
+    return value.length > 3
+      ? `[${preview}, …] (${value.length})`
+      : `[${preview}]`;
   }
 
   if (typeof value === "number") {
@@ -295,8 +310,15 @@ export function ScientificTablePreview({
       tableViewsForResult(
         result.id,
         userViews,
+        availableColumns.map(
+          (column) => column.name,
+        ),
       ),
-    [result.id, userViews],
+    [
+      result.id,
+      userViews,
+      availableColumns,
+    ],
   );
 
   const activeView = useMemo(
@@ -784,12 +806,10 @@ export function ScientificTablePreview({
           {
             offset,
             limit: pageSize,
-            columns:
-              availableColumns.length > 0
-                ? availableColumns.map(
-                    (column) => column.name,
-                  )
-                : undefined,
+            // La fiche scientifique demande toutes les
+            // colonnes du schéma actuel du résultat, sans
+            // dépendre du schéma mémorisé par le tableau.
+            columns: undefined,
             sortBy: sortBy ?? undefined,
             sortDirection:
               sortDirection ?? undefined,
