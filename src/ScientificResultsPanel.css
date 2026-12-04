@@ -2902,3 +2902,11 @@ button:disabled {
     max-height: 220px;
   }
 }
+.molecule-status-warning {
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: #fffbeb;
+  color: #b45309;
+  font-size: 9px;
+  font-weight: 750;
+}
