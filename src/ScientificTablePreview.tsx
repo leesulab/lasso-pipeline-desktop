@@ -310,8 +310,15 @@ export function ScientificTablePreview({
       tableViewsForResult(
         result.id,
         userViews,
+        availableColumns.map(
+          (column) => column.name,
+        ),
       ),
-    [result.id, userViews],
+    [
+      result.id,
+      userViews,
+      availableColumns,
+    ],
   );
 
   const activeView = useMemo(
