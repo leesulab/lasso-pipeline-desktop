@@ -232,6 +232,49 @@ function ParameterControl({
   );
 }
 
+type ParameterGroup = {
+  name: string | null;
+  parameters: PipelineParameterSchema[];
+};
+
+function groupParameters(
+  parameters: PipelineParameterSchema[],
+): ParameterGroup[] {
+  const groups = new Map<
+    string | null,
+    PipelineParameterSchema[]
+  >();
+
+  for (const parameter of parameters) {
+    const groupName =
+      parameter.group?.trim() || null;
+
+    const current =
+      groups.get(groupName) ?? [];
+
+    current.push(parameter);
+    groups.set(groupName, current);
+  }
+
+  return Array.from(
+    groups.entries(),
+    ([name, groupedParameters]) => ({
+      name,
+      parameters: groupedParameters,
+    }),
+  );
+}
+
+function groupOpenByDefault(
+  groupName: string | null,
+): boolean {
+  return (
+    groupName === null ||
+    groupName === "Recherche des candidats"
+  );
+}
+
+
 export function PipelineConfigurationPanel({
   schema,
   configuration,
@@ -348,6 +391,14 @@ export function PipelineConfigurationPanel({
         (section) => section.id === activeSectionId,
       ) ?? null,
     [schema, activeSectionId],
+  );
+
+  const activeParameterGroups = useMemo(
+    () =>
+      groupParameters(
+        activeSection?.parameters ?? [],
+      ),
+    [activeSection],
   );
 
   if (loading) {
@@ -510,29 +561,100 @@ export function PipelineConfigurationPanel({
           </button>
         </header>
 
-        <div className="pipeline-parameter-grid">
-          {activeSection.parameters.map((parameter) => (
-            <ParameterControl
-              key={parameter.path}
-              sectionId={activeSection.id}
-              parameter={parameter}
-              value={readValue(
-                configuration,
-                activeSection.id,
-                parameter,
-              )}
-              onChange={(value) =>
-                onParameterChange(
-                  activeSection.id,
-                  parameter.path,
-                  value,
-                )
-              }
-              onReset={() =>
-                onResetParameter(activeSection.id, parameter.path)
-              }
-            />
-          ))}
+        <div className="pipeline-parameter-groups">
+          {activeParameterGroups.map((group) => {
+            const groupKey =
+              group.name ?? "general";
+
+            if (group.name === null) {
+              return (
+                <div
+                  className="pipeline-parameter-grid"
+                  key={groupKey}
+                >
+                  {group.parameters.map(
+                    (parameter) => (
+                      <ParameterControl
+                        key={parameter.path}
+                        sectionId={
+                          activeSection.id
+                        }
+                        parameter={parameter}
+                        value={readValue(
+                          configuration,
+                          activeSection.id,
+                          parameter,
+                        )}
+                        onChange={(value) =>
+                          onParameterChange(
+                            activeSection.id,
+                            parameter.path,
+                            value,
+                          )
+                        }
+                        onReset={() =>
+                          onResetParameter(
+                            activeSection.id,
+                            parameter.path,
+                          )
+                        }
+                      />
+                    ),
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <details
+                className="pipeline-parameter-group"
+                key={groupKey}
+                open={groupOpenByDefault(
+                  group.name,
+                )}
+              >
+                <summary>
+                  <span>{group.name}</span>
+                  <small>
+                    {group.parameters.length}
+                    {" paramètre(s)"}
+                  </small>
+                </summary>
+
+                <div className="pipeline-parameter-grid">
+                  {group.parameters.map(
+                    (parameter) => (
+                      <ParameterControl
+                        key={parameter.path}
+                        sectionId={
+                          activeSection.id
+                        }
+                        parameter={parameter}
+                        value={readValue(
+                          configuration,
+                          activeSection.id,
+                          parameter,
+                        )}
+                        onChange={(value) =>
+                          onParameterChange(
+                            activeSection.id,
+                            parameter.path,
+                            value,
+                          )
+                        }
+                        onReset={() =>
+                          onResetParameter(
+                            activeSection.id,
+                            parameter.path,
+                          )
+                        }
+                      />
+                    ),
+                  )}
+                </div>
+              </details>
+            );
+          })}
         </div>
 
         {presetValidation &&
@@ -585,8 +707,14 @@ export function PipelineConfigurationPanel({
 
         <footer className="pipeline-config-actions">
           <span>
-            Schéma de configuration v{schema.version} · 56 valeurs
-            éditables
+            Schéma de configuration v{schema.version}
+            {" · "}
+            {schema.sections.reduce(
+              (total, section) =>
+                total + section.parameters.length,
+              0,
+            )}
+            {" valeurs éditables"}
           </span>
 
           <button
