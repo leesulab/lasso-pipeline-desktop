@@ -2910,3 +2910,37 @@ button:disabled {
   font-size: 9px;
   font-weight: 750;
 }
+.molecule-confidence-explanation {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+}
+
+.confidence-criterion {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-right: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f5f9;
+  padding: 10px 12px;
+}
+
+.confidence-criterion strong {
+  color: #1e293b;
+  font-size: 11px;
+}
+
+.confidence-criterion span {
+  color: #475569;
+  font-size: 10px;
+}
+
+@media (max-width: 760px) {
+  .molecule-confidence-explanation {
+    grid-template-columns: 1fr;
+  }
+
+  .confidence-criterion {
+    border-right: 0;
+  }
+}

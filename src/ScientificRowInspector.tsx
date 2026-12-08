@@ -261,8 +261,34 @@ export function ScientificRowInspector({
     rowNumber;
 
   const confidenceLevel =
-    row.confidence_level ?? null;
+  row.confidence_level ?? null;
 
+  const confidenceSublevel =
+    hasValue(row.confidence_sublevel)
+      ? String(row.confidence_sublevel)
+      : null;
+
+  const mzErrorPpm =
+    numericValue(row.mz_error_ppm);
+
+  const rtErrorMin =
+    numericValue(row.rt_error_min);
+
+  const ccsErrorPercent =
+    numericValue(row.ccs_error_percent);
+
+  const hasObservedRt =
+    numericValue(row.match_rt_obs) !== null;
+
+  const hasPredictedRt =
+    numericValue(row.match_rt_pred) !== null;
+
+  const hasExperimentalCcs =
+    numericValue(row.match_ccs_exp) !== null;
+
+  const hasPredictedCcs =
+    numericValue(row.match_ccs_pred) !== null;
+    
   const pubChemUrl = hasValue(row.match_name)
     ? (
         "https://pubchem.ncbi.nlm.nih.gov/#query=" +
@@ -612,7 +638,11 @@ export function ScientificRowInspector({
                   confidenceClass(confidenceLevel)
                 }
               >
-                {confidenceLabel(confidenceLevel)}
+              {confidenceSublevel === "2a"
+                ? "Niveau 2a · Structure probable"
+                : confidenceSublevel === "2b"
+                  ? "Niveau 2b · Structure probable"
+                  : confidenceLabel(confidenceLevel)}
               </span>
 
               <strong>
@@ -737,6 +767,17 @@ export function ScientificRowInspector({
 
             <div className="molecule-scientific-fields molecule-score-fields">
               <ScientificField
+                label="Niveau de confiance"
+                value={
+                  confidenceSublevel ??
+                  (
+                    hasValue(confidenceLevel)
+                      ? String(confidenceLevel)
+                      : "Non renseigné"
+                  )
+                }
+              />
+              <ScientificField
                 label="Score global"
                 value={row.global_score ?? null}
                 digits={3}
@@ -749,6 +790,107 @@ export function ScientificRowInspector({
                 label="Source RT"
                 value={row.rt_source ?? null}
               />
+            </div>
+          </section>
+          <section className="molecule-detail-section">
+            <header>
+              <h4>
+                Pourquoi ce niveau de confiance ?
+              </h4>
+            </header>
+
+            <div className="molecule-confidence-explanation">
+
+              <div className="confidence-criterion">
+                <strong>
+                  {mzErrorPpm !== null &&
+                  Math.abs(mzErrorPpm) <= 5
+                    ? "✅"
+                    : Math.abs(mzErrorPpm ?? 999) <= 10
+                      ? "⚠"
+                      : "❌"} m/z
+                </strong>
+
+                <span>
+                  Erreur&nbsp;:
+                  {" "}
+                  {mzErrorPpm !== null
+                    ? `${mzErrorPpm.toFixed(2)} ppm`
+                    : "Non disponible"}
+                </span>
+              </div>
+
+              <div className="confidence-criterion">
+                <strong>
+                  {hasObservedRt
+                    ? "✅ RT observé"
+                    : hasPredictedRt
+                      ? "⚠ RT prédit"
+                      : "❌ RT indisponible"}
+                </strong>
+
+                <span>
+                  Erreur&nbsp;:
+                  {" "}
+                  {rtErrorMin !== null
+                    ? `${rtErrorMin.toFixed(3)} min`
+                    : "Non disponible"}
+                </span>
+              </div>
+
+              <div className="confidence-criterion">
+                <strong>
+                  {hasExperimentalCcs
+                    ? "✅ CCS expérimental"
+                    : hasPredictedCcs
+                      ? "⚠ CCS prédit"
+                      : "❌ CCS indisponible"}
+                </strong>
+
+                <span>
+                  Erreur&nbsp;:
+                  {" "}
+                  {ccsErrorPercent !== null
+                    ? `${ccsErrorPercent.toFixed(2)} %`
+                    : "Non disponible"}
+                </span>
+              </div>
+
+              <div className="confidence-criterion">
+                <strong>
+                  {ms2ComparisonStatus ===
+                  "above_threshold"
+                    ? "✅ MS2 positif"
+                    : ms2ComparisonStatus ===
+                      "below_threshold"
+                      ? "⚠ MS2 sous le seuil"
+                      : ms2ComparisonStatus ===
+                        "no_matched_peaks"
+                        ? "❌ Aucun fragment apparié"
+                        : "ℹ MS2 non contributif"}
+                </strong>
+
+                <span>
+                  Score&nbsp;:
+                  {" "}
+                  {ms2SimilarityScore !== null
+                    ? ms2SimilarityScore.toFixed(3)
+                    : "Non calculé"}
+                </span>
+              </div>
+            </div>
+
+            <div className="molecule-confidence-reason">
+              <strong>Conclusion</strong>
+
+              <br />
+
+              {hasValue(row.confidence_reason)
+                ? String(row.confidence_reason)
+                : (
+                    "Aucune justification détaillée "
+                    + "n’est disponible."
+                  )}
             </div>
           </section>
           <section className="molecule-detail-section">
