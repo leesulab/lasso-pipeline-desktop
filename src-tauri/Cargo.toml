@@ -1,6 +1,6 @@
 [package]
 name = "lasso-pipeline-desktop"
-version = "0.1.0"
+version = "0.3.0"
 description = "Application de bureau locale pour l'exécution, le suivi et l'export des analyses HRMS LASSO."
 authors = ["Julien Le Roux"]
 license = "LicenseRef-Proprietary"
