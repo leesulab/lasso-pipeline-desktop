@@ -270,7 +270,9 @@ function groupOpenByDefault(
 ): boolean {
   return (
     groupName === null ||
-    groupName === "Recherche des candidats"
+    groupName === (
+      "Présélection des candidats dans la base"
+    )
   );
 }
 
