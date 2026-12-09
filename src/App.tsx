@@ -9,6 +9,7 @@ import {
 import { motion } from "framer-motion";
 import {
   Activity,
+  CheckCircle2,
   Clock3,
   Database,
   FolderOpen,
@@ -16,10 +17,12 @@ import {
   RefreshCw,
   Server,
   Settings2,
+  Trash2,
   UploadCloud,
 } from "lucide-react";
 import {
   createPipelineJob,
+  deletePipelineJob,
   runPipelineJob,
   type NormalizedPipelineConfiguration,
 } from "./api";
@@ -212,6 +215,19 @@ function App() {
     useState(false);
   const [restartingJobId, setRestartingJobId] =
     useState<string | null>(null);
+
+  const [deletingJobId, setDeletingJobId] =
+    useState<string | null>(null);
+
+  const [
+    jobPendingDeletionId,
+    setJobPendingDeletionId,
+  ] = useState<string | null>(null);
+
+  const [
+    jobDeletionMessage,
+    setJobDeletionMessage,
+  ] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] =
     useState<UploadProgress | null>(null);
   const [jobActionError, setJobActionError] =
@@ -497,6 +513,81 @@ function App() {
     setView("results");
   }
 
+  async function removeJob(
+    jobId: string,
+  ) {
+    if (
+      !backendStatus.running ||
+      deletingJobId !== null
+    ) {
+      return;
+    }
+
+    const job = jobs.find(
+      (candidate) =>
+        candidate.source.jobId === jobId,
+    );
+
+    if (!job) {
+      setJobActionError(
+        "L’analyse sélectionnée est introuvable.",
+      );
+      return;
+    }
+
+    if (job.status === "running") {
+      setJobActionError(
+        "Une analyse en cours ne peut pas " +
+        "être supprimée.",
+      );
+      return;
+    }
+
+    setDeletingJobId(jobId);
+    setJobActionError(null);
+    setJobDeletionMessage(
+      `Suppression de « ${job.name} » en cours…`,
+    );
+
+    try {
+      const result = await deletePipelineJob(
+        backendStatus,
+        jobId,
+      );
+
+      if (!result.deleted) {
+        throw new Error(
+          "Le moteur n’a pas confirmé la suppression.",
+        );
+      }
+
+      if (selectedResultJobId === jobId) {
+        setSelectedResultJobId(null);
+
+        if (view === "results") {
+          setView("jobs");
+        }
+      }
+
+      setJobPendingDeletionId(null);
+
+      await refreshPipelineData();
+
+      setJobDeletionMessage(
+        `Analyse « ${job.name} » supprimée. ` +
+        `${formatFileSize(
+          result.deletedSizeBytes,
+        )} libérés.`,
+      );
+    } catch (error) {
+      setJobActionError(String(error));
+      await refreshPipelineData();
+    } finally {
+      setDeletingJobId(null);
+    }
+  }
+
+
   async function restartJob(jobId: string) {
     if (
       !backendStatus.running ||
@@ -765,8 +856,15 @@ function App() {
 
       {jobActionError && (
         <div className="backend-error-panel">
-          <strong>Échec de l’analyse</strong>
+          <strong>Action impossible sur l’analyse</strong>
           <span>{jobActionError}</span>
+        </div>
+      )}
+
+      {jobDeletionMessage && (
+        <div className="job-deletion-success">
+          <CheckCircle2 size={18} />
+          <span>{jobDeletionMessage}</span>
         </div>
       )}
 
@@ -1202,7 +1300,42 @@ function App() {
                           Voir les fichiers
                         </button>
 
-                        {(job.status === "error" ||
+                        <button
+                type="button"
+                className="delete-job-button"
+                disabled={
+                  !engineStarted ||
+                  job.status === "running" ||
+                  deletingJobId !== null
+                }
+                title={
+                  job.status === "running"
+                    ? (
+                        "Une analyse en cours ne peut " +
+                        "pas être supprimée"
+                      )
+                    : (
+                        "Supprimer définitivement " +
+                        "cette analyse et ses fichiers"
+                      )
+                }
+                onClick={() => {
+                  setJobActionError(null);
+                  setJobDeletionMessage(null);
+                  setJobPendingDeletionId(
+                    job.source.jobId,
+                  );
+                }}
+              >
+                <Trash2 size={14} />
+
+                {deletingJobId ===
+                job.source.jobId
+                  ? "Suppression…"
+                  : "Supprimer"}
+              </button>
+
+              {(job.status === "error" ||
                           job.status === "interrupted") && (
                           <button
                             type="button"
@@ -1234,6 +1367,71 @@ function App() {
                           </button>
                         )}
                       </div>
+
+                      {jobPendingDeletionId ===
+                        job.source.jobId && (
+                        <div
+                          className="job-delete-confirmation"
+                          role="alertdialog"
+                          aria-modal="false"
+                          aria-labelledby={
+                            `delete-job-title-${job.id}`
+                          }
+                        >
+                          <div>
+                            <strong
+                              id={`delete-job-title-${job.id}`}
+                            >
+                              Supprimer définitivement cette analyse ?
+                            </strong>
+
+                            <span>
+                              Les fichiers d’entrée copiés, les
+                              résultats, les journaux et les données
+                              intermédiaires seront supprimés. Cette
+                              action est irréversible.
+                            </span>
+                          </div>
+
+                          <div className="job-delete-confirmation-actions">
+                            <button
+                              type="button"
+                              className="button button-secondary"
+                              disabled={
+                                deletingJobId !== null
+                              }
+                              onClick={() =>
+                                setJobPendingDeletionId(null)
+                              }
+                            >
+                              Annuler
+                            </button>
+
+                            <button
+                              type="button"
+                              className="delete-job-confirm-button"
+                              disabled={
+                  deletingJobId !== null
+                }
+                              onClick={(event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+
+                                void removeJob(
+                                  job.source.jobId,
+                                );
+                              }}
+                            >
+                              <Trash2 size={14} />
+
+                              {deletingJobId ===
+                              job.source.jobId
+                                ? "Suppression…"
+                                : "Confirmer la suppression"}
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </article>
                   ))}
                 </div>

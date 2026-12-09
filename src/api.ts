@@ -189,6 +189,42 @@ export async function runPipelineJob(
   return mapJob(job);
 }
 
+export type PipelineJobDeletionResult = {
+  jobId: string;
+  deleted: boolean;
+  deletedSizeBytes: number;
+};
+
+type ApiJobDeletionResult = {
+  job_id: string;
+  deleted: boolean;
+  deleted_size_bytes: number;
+};
+
+export async function deletePipelineJob(
+  backend: BackendStatus,
+  jobId: string,
+): Promise<PipelineJobDeletionResult> {
+  const result =
+    await apiRequest<ApiJobDeletionResult>(
+      backend,
+      `/api/v1/jobs/${encodeURIComponent(
+        jobId,
+      )}`,
+      {
+        method: "DELETE",
+      },
+    );
+
+  return {
+    jobId: result.job_id,
+    deleted: result.deleted,
+    deletedSizeBytes:
+      result.deleted_size_bytes,
+  };
+}
+
+
 export async function fetchPipelineJob(
   backend: BackendStatus,
   jobId: string,

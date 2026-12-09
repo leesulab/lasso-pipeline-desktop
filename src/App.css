@@ -901,3 +901,146 @@ button:disabled {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.delete-job-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  padding: 7px 10px;
+  background: #ffffff;
+  color: #b91c1c;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.delete-job-button:hover:not(:disabled) {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.delete-job-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.job-deletion-success {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px auto 0;
+  width: min(1180px, calc(100% - 32px));
+  box-sizing: border-box;
+  border: 1px solid #86efac;
+  border-radius: 12px;
+  padding: 11px 13px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.job-deletion-success svg {
+  flex: 0 0 auto;
+}
+
+.job-delete-confirmation {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+  border: 1px solid #fca5a5;
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
+.job-delete-confirmation > div:first-child {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.job-delete-confirmation strong {
+  font-size: 11px;
+}
+
+.job-delete-confirmation span {
+  color: #991b1b;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.job-delete-confirmation-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.delete-job-confirm-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  border: 1px solid #b91c1c;
+  border-radius: 9px;
+  padding: 7px 10px;
+  background: #b91c1c;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.delete-job-confirm-button:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.delete-job-confirm-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 760px) {
+  .job-delete-confirmation {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .job-delete-confirmation-actions {
+    justify-content: flex-end;
+  }
+}
+
+/*
+ * La confirmation doit rester au-dessus des éventuels
+ * éléments interactifs ou pseudo-éléments de la carte.
+ */
+.job-delete-confirmation {
+  position: relative;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.job-delete-confirmation-actions {
+  position: relative;
+  z-index: 11;
+  pointer-events: auto;
+}
+
+.job-delete-confirmation-actions button {
+  position: relative;
+  z-index: 12;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
