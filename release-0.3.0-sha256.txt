@@ -1,3 +1,3 @@
-88eb2facda4e23d9ac5062a62c8f9dedc772778bbf40652951b5505060f1de85  src-tauri/target/release/bundle/appimage/LASSO Pipeline Desktop_0.3.0_amd64.AppImage
-0858a05b7c93b2cd7c8fe2d019c1b5783de84fe474157cbafb82512915f66e92  src-tauri/target/release/bundle/deb/LASSO Pipeline Desktop_0.3.0_amd64.deb
-d864b078824718da111febe8a4d32627b20870bebb9316e0ffdc4e5c57857155  src-tauri/target/release/bundle/rpm/LASSO Pipeline Desktop-0.3.0-1.x86_64.rpm
+88eb2facda4e23d9ac5062a62c8f9dedc772778bbf40652951b5505060f1de85  LASSO Pipeline Desktop_0.3.0_amd64.AppImage
+0858a05b7c93b2cd7c8fe2d019c1b5783de84fe474157cbafb82512915f66e92  LASSO Pipeline Desktop_0.3.0_amd64.deb
+d864b078824718da111febe8a4d32627b20870bebb9316e0ffdc4e5c57857155  LASSO Pipeline Desktop-0.3.0-1.x86_64.rpm
