@@ -742,10 +742,17 @@ export async function fetchPipelineTablePreview(
   };
 }
 
+export type ConfidenceSublevelEntry = {
+  confidenceSublevel: string;
+  rowCount: number;
+  featureCount: number;
+};
+
 export type ConfidenceDistributionEntry = {
   confidenceLevel: number;
   rowCount: number;
   featureCount: number;
+  sublevels: ConfidenceSublevelEntry[];
 };
 
 export type MS2StatusDistributionEntry = {
@@ -797,6 +804,11 @@ type ApiConfidenceDistributionEntry = {
   confidence_level: number;
   row_count: number;
   feature_count: number;
+  sublevels?: Array<{
+    confidence_sublevel: string;
+    row_count: number;
+    feature_count: number;
+  }>;
 };
 
 type ApiSampleIdentificationStatistics = {
@@ -894,6 +906,16 @@ export async function fetchIdentificationResultSummary(
           rowCount: entry.row_count,
           featureCount:
             entry.feature_count,
+          sublevels: (
+            entry.sublevels ?? []
+          ).map((sublevel) => ({
+            confidenceSublevel:
+              sublevel.confidence_sublevel,
+            rowCount:
+              sublevel.row_count,
+            featureCount:
+              sublevel.feature_count,
+          })),
         }),
       ),
     ms2SummaryAvailable:

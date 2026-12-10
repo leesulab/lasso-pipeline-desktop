@@ -411,3 +411,74 @@
     grid-template-columns: 135px 1fr 42px;
   }
 }
+.confidence-level-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.confidence-sublevels {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(180px, 1fr)
+  );
+  gap: 6px;
+  margin-left: 24px;
+  padding-left: 10px;
+  border-left: 2px solid #dbeafe;
+}
+
+.confidence-sublevel-row {
+  display: grid;
+  grid-template-columns:
+    minmax(72px, 0.6fr)
+    minmax(92px, auto)
+    minmax(86px, auto);
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: #f8fbff;
+  color: #334155;
+  cursor: pointer;
+  text-align: left;
+}
+
+.confidence-sublevel-row:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.confidence-sublevel-row > span {
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.confidence-sublevel-row > strong {
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.confidence-sublevel-row > small {
+  color: #64748b;
+  font-size: 9px;
+}
+
+@media (max-width: 720px) {
+  .confidence-sublevels {
+    grid-template-columns: 1fr;
+    margin-left: 12px;
+  }
+
+  .confidence-sublevel-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .confidence-sublevel-row > small {
+    grid-column: 1 / -1;
+  }
+}

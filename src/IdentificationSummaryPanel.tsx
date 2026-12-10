@@ -399,57 +399,115 @@ export function IdentificationSummaryPanel({
           <div className="confidence-bars">
             {summary.confidenceDistribution.map(
               (entry) => (
-                <button
-                  type="button"
-                  className="confidence-row"
+                <div
+                  className="confidence-level-group"
                   key={entry.confidenceLevel}
-                  title={
-                    "Afficher uniquement les résultats " +
-                    `de niveau ${entry.confidenceLevel}`
-                  }
-                  onClick={() =>
-                    onShowFilteredFeatures([
-                      {
-                        column: "confidence_level",
-                        operator: "eq",
-                        value:
-                          entry.confidenceLevel,
-                      },
-                    ])
-                  }
                 >
-                  <span>
-                    Niveau {entry.confidenceLevel}
-                  </span>
+                  <button
+                    type="button"
+                    className="confidence-row"
+                    title={
+                      "Afficher uniquement les résultats " +
+                      `de niveau ${entry.confidenceLevel}`
+                    }
+                    onClick={() =>
+                      onShowFilteredFeatures([
+                        {
+                          column: "confidence_level",
+                          operator: "eq",
+                          value:
+                            entry.confidenceLevel,
+                        },
+                      ])
+                    }
+                  >
+                    <span>
+                      Niveau {entry.confidenceLevel}
+                    </span>
 
-                  <div className="confidence-track">
-                    <div
-                      className="confidence-value"
-                      style={{
-                        width: `${
-                          (
-                            entry.featureCount /
-                            maximumConfidenceFeatures
-                          ) * 100
-                        }%`,
-                      }}
-                    />
-                  </div>
+                    <div className="confidence-track">
+                      <div
+                        className="confidence-value"
+                        style={{
+                          width: `${
+                            (
+                              entry.featureCount /
+                              maximumConfidenceFeatures
+                            ) * 100
+                          }%`,
+                        }}
+                      />
+                    </div>
 
-                  <strong>
-                    {formatInteger(
-                      entry.featureCount,
-                    )}{" "}
-                    features
-                  </strong>
+                    <strong>
+                      {formatInteger(
+                        entry.featureCount,
+                      )}{" "}
+                      features
+                    </strong>
 
-                  <small>
-                    {formatInteger(
-                      entry.rowCount,
-                    )}{" "}
-                    candidat(s)
-                  </small>
-                </button>
+                    <small>
+                      {formatInteger(
+                        entry.rowCount,
+                      )}{" "}
+                      candidat(s)
+                    </small>
+                  </button>
+
+                  {entry.confidenceLevel === 2 &&
+                    entry.sublevels.length > 0 && (
+                    <div className="confidence-sublevels">
+                      {entry.sublevels.map(
+                        (sublevel) => (
+                          <button
+                            type="button"
+                            className="confidence-sublevel-row"
+                            key={
+                              sublevel.confidenceSublevel
+                            }
+                            title={
+                              "Afficher uniquement les résultats " +
+                              `de niveau ${
+                                sublevel.confidenceSublevel
+                              }`
+                            }
+                            onClick={() =>
+                              onShowFilteredFeatures([
+                                {
+                                  column:
+                                    "confidence_sublevel",
+                                  operator: "eq",
+                                  value:
+                                    sublevel.confidenceSublevel,
+                                },
+                              ])
+                            }
+                          >
+                            <span>
+                              Niveau {
+                                sublevel.confidenceSublevel
+                              }
+                            </span>
+
+                            <strong>
+                              {formatInteger(
+                                sublevel.featureCount,
+                              )}{" "}
+                              features
+                            </strong>
+
+                            <small>
+                              {formatInteger(
+                                sublevel.rowCount,
+                              )}{" "}
+                              candidat(s)
+                            </small>
+                          </button>
+                        ),
+                      )}
+                    </div>
+                  )}
+                </div>
               ),
             )}
           </div>
