@@ -1,0 +1,3 @@
+b01cc4b828d6aaa1a0975b8c67fe44c2ae45008626c7ba58d59045af4de1aa80  LASSO Pipeline Desktop_0.3.1_amd64.AppImage
+45d135348100bee6836b8e961cdf1c97314730e765c28608687c608f4d8c1b3c  LASSO Pipeline Desktop_0.3.1_amd64.deb
+f493d3e59e82f689d75cb882bb403987a0b8f8814cfde093adcc3f87973c9545  LASSO Pipeline Desktop-0.3.1-1.x86_64.rpm
