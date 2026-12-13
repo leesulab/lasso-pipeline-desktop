@@ -32,9 +32,18 @@ const available = tableViewsForResult(
   [view],
 );
 
-if (available.length !== 5) {
+if (available.length !== 10) {
   throw new Error(
-    "Les quatre vues intégrées et la vue utilisateur "
+    "Les neuf vues intégrées et la vue utilisateur "
     + "doivent être disponibles.",
+  );
+}
+
+
+if (!available.some(
+  (item) => item.id === view.id,
+)) {
+  throw new Error(
+    "La vue utilisateur doit être conservée.",
   );
 }
