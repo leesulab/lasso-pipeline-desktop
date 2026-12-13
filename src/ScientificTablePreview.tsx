@@ -8,6 +8,7 @@ import {
 } from "@tauri-apps/plugin-dialog";
 import {
   fetchPipelineTablePreview,
+  type NormalizedPipelineConfiguration,
   type PipelineResultEntry,
   type PipelineTableCell,
   type PipelineTableFilter,
@@ -47,6 +48,8 @@ const DEFAULT_PAGE_SIZE = 50;
 const DEFAULT_VISIBLE_COLUMNS = 8;
 
 type ScientificTablePreviewProps = {
+  historicalConfiguration:
+    NormalizedPipelineConfiguration | null;
   backendStatus: BackendStatus;
   jobId: string;
   result: PipelineResultEntry;
@@ -93,6 +96,7 @@ function formatCell(
 }
 
 export function ScientificTablePreview({
+  historicalConfiguration,
   backendStatus,
   jobId,
   result,
@@ -1285,6 +1289,7 @@ export function ScientificTablePreview({
 
       {inspectedRow && (
         <ScientificRowInspector
+  historicalConfiguration={historicalConfiguration}
           columns={
             inspectedRow.columns.length > 0
               ? inspectedRow.columns

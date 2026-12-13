@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import type {
+ NormalizedPipelineConfiguration,
   PipelineTableCell,
   PipelineTableColumn,
 } from "./api";
@@ -17,7 +18,20 @@ import {
   MS2MirrorSpectrum,
 } from "./MS2MirrorSpectrum";
 
+import {
+  selectRtEvidence,
+  selectCcsEvidence,
+  evaluateEvidence,
+  evaluateMs2Evidence,
+  getLevelThresholds,
+  evidenceLabel,
+  evidenceSymbol,
+} from "./confidenceEvidence";
+
+
 type ScientificRowInspectorProps = {
+ historicalConfiguration:
+ NormalizedPipelineConfiguration | null;
   columns: PipelineTableColumn[];
   row: Record<string, PipelineTableCell>;
   rowNumber: number;
@@ -237,6 +251,7 @@ function ScientificField({
 }
 
 export function ScientificRowInspector({
+ historicalConfiguration,
   columns,
   row,
   rowNumber,
@@ -268,26 +283,122 @@ export function ScientificRowInspector({
       ? String(row.confidence_sublevel)
       : null;
 
-  const mzErrorPpm =
+  const levelThresholds = getLevelThresholds(
+  historicalConfiguration,
+  typeof confidenceLevel === "number"
+    ? confidenceLevel
+    : null,
+  confidenceSublevel,
+ );
+
+ const mzThreshold =
+  levelThresholds?.mz_ppm ?? null;
+
+
+
+
+
+ const ms2Threshold =
+  levelThresholds?.ms2_score ?? null;
+
+ const rtEvidence = selectRtEvidence(
+  row.rt_source,
+  numericValue(row.rt_error_obs_min),
+  numericValue(row.rt_error_pred_min),
+  levelThresholds,
+ );
+
+ const ccsEvidence = selectCcsEvidence(
+  row.ccs_source,
+  numericValue(row.ccs_error_exp_percent),
+  numericValue(row.ccs_error_pred_percent),
+  levelThresholds,
+ );
+
+ const rtSource = rtEvidence.source;
+ const ccsSource = ccsEvidence.source;
+
+ const selectedRtError = rtEvidence.error;
+ const selectedRtThreshold = rtEvidence.threshold;
+
+ const selectedCcsError = ccsEvidence.error;
+ const selectedCcsThreshold = ccsEvidence.threshold;
+
+ function criterionSymbol(
+  value: number | null,
+  threshold: number | null,
+  minimum = false,
+ ): string {
+  const thresholds: Record<string, number> | null =
+  levelThresholds === null
+    ? null
+    : threshold === null
+      ? {}
+      : { selected: threshold };
+
+  const evaluation = evaluateEvidence(
+    value,
+    thresholds,
+    "selected",
+    minimum,
+  );
+
+  return evidenceSymbol(evaluation.status);
+ }
+
+ function criterionDetails(
+  value: number | null,
+  threshold: number | null,
+  unit: string,
+  digits: number,
+  minimum = false,
+ ): string {
+  const thresholds: Record<string, number> | null =
+  levelThresholds === null
+    ? null
+    : threshold === null
+      ? {}
+      : { selected: threshold };
+
+  const evaluation = evaluateEvidence(
+    value,
+    thresholds,
+    "selected",
+    minimum,
+  );
+
+  const label = evidenceLabel(
+    evaluation.status,
+  );
+
+  if (value === null) {
+    return label;
+  }
+
+  const measured =
+    `${value.toFixed(digits)} ${unit}`.trim();
+
+  if (threshold === null) {
+    return `${measured} · ${label}`;
+  }
+
+  const comparison = minimum ? "≥" : "≤";
+
+  return (
+    `${measured} · Seuil ${comparison} ` +
+    `${threshold.toFixed(digits)} ${unit}` +
+    ` · ${label}`
+  ).trim();
+ }
+
+ const mzErrorPpm =
     numericValue(row.mz_error_ppm);
 
-  const rtErrorMin =
-    numericValue(row.rt_error_min);
 
-  const ccsErrorPercent =
-    numericValue(row.ccs_error_percent);
 
-  const hasObservedRt =
-    numericValue(row.match_rt_obs) !== null;
 
-  const hasPredictedRt =
-    numericValue(row.match_rt_pred) !== null;
 
-  const hasExperimentalCcs =
-    numericValue(row.match_ccs_exp) !== null;
 
-  const hasPredictedCcs =
-    numericValue(row.match_ccs_pred) !== null;
     
   const pubChemUrl = hasValue(row.match_name)
     ? (
@@ -372,9 +483,7 @@ export function ScientificRowInspector({
     numericValue(row.ms2_matched_peak_count);
 
   const ms2ScoreThreshold =
-    numericValue(
-      row.ms2_score_threshold_used,
-    ) ?? 0.2;
+    numericValue(row.ms2_score_threshold_used);
 
   const ms2ScoreMargin =
     numericValue(row.ms2_score_margin);
@@ -398,26 +507,27 @@ export function ScientificRowInspector({
    * les anciens résultats ne possédant pas cette colonne.
    */
   const ms2ComparisonStatus =
-    explicitMs2ComparisonStatus ??
-    (
-      !hasMs2DatabaseReference
-        ? "not_available"
-        : !hasObservedMs2Spectrum
-          ? "not_compared"
-          : (
-              ms2SimilarityScore !== null &&
-              ms2SimilarityScore >= ms2ScoreThreshold
-            )
+  explicitMs2ComparisonStatus ??
+  (
+   !hasMs2DatabaseReference
+    ? "not_available"
+    : !hasObservedMs2Spectrum
+      ? "not_compared"
+      : ms2SimilarityScore === null
+        ? "not_compared"
+        : ms2ScoreThreshold === null
+          ? "indeterminate"
+          : ms2SimilarityScore >= ms2ScoreThreshold
             ? "above_threshold"
-            : (
-                ms2SimilarityScore !== null &&
-                ms2SimilarityScore > 0
-              )
-              ? "below_threshold"
-              : "not_compared"
-    );
+            : ms2MatchedPeakCount === 0
+  ? "no_matched_peaks"
+  : ms2MatchedPeakCount === null &&
+    ms2SimilarityScore === 0
+    ? "indeterminate"
+    : "below_threshold"
+  );
 
-  const ms2StatusPresentation: Record<
+ const ms2StatusPresentation: Record<
     string,
     {
       label: string;
@@ -433,7 +543,17 @@ export function ScientificRowInspector({
         + "n’est disponible dans la base."
       ),
     },
-    not_compared: {
+    indeterminate: {
+  label: "Statut MS2 indéterminé",
+  className: "molecule-status-neutral",
+  interpretation: (
+   "Un score MS2 est disponible, mais le seuil "
+   + "historique de comparaison n'est pas connu. "
+   + "Le résultat ne peut pas être classé comme "
+   + "positif ou sous le seuil."
+  ),
+ },
+ not_compared: {
       label: "Comparaison non exécutée",
       className: "molecule-status-neutral",
       interpretation: (
@@ -723,25 +843,95 @@ export function ScientificRowInspector({
                   unit="min"
                   digits={3}
                 />
-                <ScientificField
-                  label="Erreur RT"
-                  value={row.rt_error_min ?? null}
-                  unit="min"
-                  digits={3}
-                />
+
+{hasValue(row.match_rt_obs) && (
+  <ScientificField
+    label="RT de référence observé"
+    value={row.match_rt_obs}
+    unit="min"
+    digits={3}
+  />
+)}
+{hasValue(row.rt_error_obs_min) && (
+  <ScientificField
+    label="Erreur RT observé"
+    value={row.rt_error_obs_min}
+    unit="min"
+    digits={3}
+  />
+)}
+{hasValue(row.match_rt_pred) && (
+  <ScientificField
+    label="RT de référence prédit"
+    value={row.match_rt_pred}
+    unit="min"
+    digits={3}
+  />
+)}
+{hasValue(row.rt_error_pred_min) && (
+  <ScientificField
+    label="Erreur RT prédit"
+    value={row.rt_error_pred_min}
+    unit="min"
+    digits={3}
+  />
+)}
+{!hasValue(row.rt_error_obs_min) &&
+ !hasValue(row.rt_error_pred_min) && (
+  <ScientificField
+    label="Erreur RT (historique)"
+    value={row.rt_error_min ?? null}
+    unit="min"
+    digits={3}
+  />
+)}
+
                 <ScientificField
                   label="CCS"
                   value={row.CCS ?? null}
                   digits={3}
                 />
-                <ScientificField
-                  label="Erreur CCS"
-                  value={
-                    row.ccs_error_percent ?? null
-                  }
-                  unit="%"
-                  digits={2}
-                />
+
+{hasValue(row.match_ccs_exp) && (
+  <ScientificField
+    label="CCS de référence expérimental"
+    value={row.match_ccs_exp}
+    digits={3}
+  />
+)}
+{hasValue(row.ccs_error_exp_percent) && (
+  <ScientificField
+    label="Erreur CCS expérimental"
+    value={row.ccs_error_exp_percent}
+    unit="%"
+    digits={2}
+  />
+)}
+{hasValue(row.match_ccs_pred) && (
+  <ScientificField
+    label="CCS de référence prédit"
+    value={row.match_ccs_pred}
+    digits={3}
+  />
+)}
+{hasValue(row.ccs_error_pred_percent) && (
+  <ScientificField
+    label="Erreur CCS prédit"
+    value={row.ccs_error_pred_percent}
+    unit="%"
+    digits={2}
+  />
+)}
+{!hasValue(row.ccs_error_exp_percent) &&
+ !hasValue(row.ccs_error_pred_percent) && (
+  <ScientificField
+    label="Erreur CCS (historique)"
+    value={row.ccs_error_percent ?? null}
+    unit="%"
+    digits={2}
+  />
+)}
+
                 <ScientificField
                   label="Intensité"
                   value={row.intensity ?? null}
@@ -783,12 +973,28 @@ export function ScientificRowInspector({
                 digits={3}
               />
               <ScientificField
-                label="Source CCS"
-                value={row.ccs_source ?? null}
+                label="Source CCS retenue"
+ value={
+   row.ccs_source === "exp"
+     ? "Expérimental"
+     : row.ccs_source === "pred"
+       ? "Prédit"
+       : row.ccs_source === "none"
+         ? "Non disponible"
+         : row.ccs_source ?? null
+ }
               />
               <ScientificField
-                label="Source RT"
-                value={row.rt_source ?? null}
+                label="Source RT retenue"
+ value={
+   row.rt_source === "obs"
+     ? "Observé"
+     : row.rt_source === "pred"
+       ? "Prédit"
+       : row.rt_source === "none"
+         ? "Non disponible"
+         : row.rt_source ?? null
+ }
               />
             </div>
           </section>
@@ -801,86 +1007,132 @@ export function ScientificRowInspector({
 
             <div className="molecule-confidence-explanation">
 
-              <div className="confidence-criterion">
-                <strong>
-                  {mzErrorPpm !== null &&
-                  Math.abs(mzErrorPpm) <= 5
-                    ? "✅"
-                    : Math.abs(mzErrorPpm ?? 999) <= 10
-                      ? "⚠"
-                      : "❌"} m/z
-                </strong>
+  <div className="confidence-criterion">
+    <strong>
+      {criterionSymbol(
+        mzErrorPpm,
+        mzThreshold,
+      )} m/z
+    </strong>
 
-                <span>
-                  Erreur&nbsp;:
-                  {" "}
-                  {mzErrorPpm !== null
-                    ? `${mzErrorPpm.toFixed(2)} ppm`
-                    : "Non disponible"}
-                </span>
-              </div>
+    <span>
+      {criterionDetails(
+        mzErrorPpm,
+        mzThreshold,
+        "ppm",
+        2,
+      )}
+    </span>
+  </div>
 
-              <div className="confidence-criterion">
-                <strong>
-                  {hasObservedRt
-                    ? "✅ RT observé"
-                    : hasPredictedRt
-                      ? "⚠ RT prédit"
-                      : "❌ RT indisponible"}
-                </strong>
+  <div className="confidence-criterion">
+    <strong>
+      {criterionSymbol(
+        selectedRtError,
+        selectedRtThreshold,
+      )} RT {
+        rtSource === "obs"
+          ? "observé"
+          : rtSource === "pred"
+            ? "prédit"
+            : "non renseigné"
+      }
+    </strong>
 
-                <span>
-                  Erreur&nbsp;:
-                  {" "}
-                  {rtErrorMin !== null
-                    ? `${rtErrorMin.toFixed(3)} min`
-                    : "Non disponible"}
-                </span>
-              </div>
+    <span>
+      {criterionDetails(
+        selectedRtError,
+        selectedRtThreshold,
+        "min",
+        3,
+      )}
+    </span>
+  </div>
 
-              <div className="confidence-criterion">
-                <strong>
-                  {hasExperimentalCcs
-                    ? "✅ CCS expérimental"
-                    : hasPredictedCcs
-                      ? "⚠ CCS prédit"
-                      : "❌ CCS indisponible"}
-                </strong>
+  <div className="confidence-criterion">
+    <strong>
+      {criterionSymbol(
+        selectedCcsError,
+        selectedCcsThreshold,
+      )} CCS {
+        ccsSource === "exp"
+          ? "expérimental"
+          : ccsSource === "pred"
+            ? "prédit"
+            : "non renseigné"
+      }
+    </strong>
 
-                <span>
-                  Erreur&nbsp;:
-                  {" "}
-                  {ccsErrorPercent !== null
-                    ? `${ccsErrorPercent.toFixed(2)} %`
-                    : "Non disponible"}
-                </span>
-              </div>
+    <span>
+      {criterionDetails(
+        selectedCcsError,
+        selectedCcsThreshold,
+        "%",
+        2,
+      )}
+    </span>
+  </div>
 
-              <div className="confidence-criterion">
-                <strong>
-                  {ms2ComparisonStatus ===
-                  "above_threshold"
-                    ? "✅ MS2 positif"
-                    : ms2ComparisonStatus ===
-                      "below_threshold"
-                      ? "⚠ MS2 sous le seuil"
-                      : ms2ComparisonStatus ===
-                        "no_matched_peaks"
-                        ? "❌ Aucun fragment apparié"
-                        : "ℹ MS2 non contributif"}
-                </strong>
+  <div className="confidence-criterion">
+  <strong>
+    {evidenceSymbol(
+      evaluateMs2Evidence(
+        ms2SimilarityScore,
+        levelThresholds,
+        ms2ComparisonPerformed,
+        ms2ScoreAppliedToConfidence,
+      ).status,
+    )} MS2
+  </strong>
 
-                <span>
-                  Score&nbsp;:
-                  {" "}
-                  {ms2SimilarityScore !== null
-                    ? ms2SimilarityScore.toFixed(3)
-                    : "Non calculé"}
-                </span>
-              </div>
-            </div>
+  <span>
+    {evidenceLabel(
+      evaluateMs2Evidence(
+        ms2SimilarityScore,
+        levelThresholds,
+        ms2ComparisonPerformed,
+        ms2ScoreAppliedToConfidence,
+      ).status,
+    )}
 
-            <div className="molecule-confidence-reason">
+    {ms2SimilarityScore !== null && (
+      <>
+        {" · Score : "}
+        {ms2SimilarityScore.toFixed(3)}
+      </>
+    )}
+
+    {ms2Threshold !== null && (
+      <>
+        {" · Seuil ≥ "}
+        {ms2Threshold.toFixed(3)}
+      </>
+    )}
+  </span>
+</div>
+
+</div>
+
+
+{(
+  (!rtEvidence.provenanceKnown &&
+   hasValue(row.rt_error_min)) ||
+  (!ccsEvidence.provenanceKnown &&
+   hasValue(row.ccs_error_percent))
+) && (
+  <div className="molecule-legacy-evidence-note">
+    <strong>ℹ Données historiques</strong>
+    <p>
+      Certaines erreurs RT ou CCS proviennent d'un
+      ancien résultat ne précisant pas leur source.
+      Elles sont affichées à titre informatif et
+      ne sont pas comparées aux seuils spécifiques
+      des preuves observées, expérimentales ou prédites.
+    </p>
+  </div>
+)}
+
+<div className="molecule-confidence-reason">
               <strong>Conclusion</strong>
 
               <br />

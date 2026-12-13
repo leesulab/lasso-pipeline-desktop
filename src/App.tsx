@@ -1532,6 +1532,17 @@ function App() {
                   selectedResultManifest &&
                   !scientificResultsLoading && (
                     <ScientificResultsPanel
+  historicalConfiguration={
+    isNormalizedPipelineConfiguration(
+      selectedResultJob?.source.parameters[
+        "pipeline_configuration"
+      ],
+    )
+      ? selectedResultJob!.source.parameters[
+          "pipeline_configuration"
+        ] as NormalizedPipelineConfiguration
+      : null
+  }
                       backendStatus={backendStatus}
                       jobId={selectedResultJobId}
                       identificationSummary={

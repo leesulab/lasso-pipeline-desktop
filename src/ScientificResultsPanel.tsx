@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type {
   IdentificationResultSummary,
+  NormalizedPipelineConfiguration,
   PipelineResultEntry,
   PipelineTableFilter,
 } from "./api";
@@ -50,6 +51,8 @@ type ResultTab =
   | "reports";
 
 type ScientificResultsPanelProps = {
+  historicalConfiguration:
+    NormalizedPipelineConfiguration | null;
   backendStatus: BackendStatus;
   jobId: string;
   identificationSummary:
@@ -84,6 +87,7 @@ function ResultIcon({ result }: { result: PipelineResultEntry }) {
 }
 
 function ResultCards({
+  historicalConfiguration,
   backendStatus,
   jobId,
   results,
@@ -92,6 +96,8 @@ function ResultCards({
   onOpen,
   onExport,
 }: {
+  historicalConfiguration:
+    NormalizedPipelineConfiguration | null;
   backendStatus: BackendStatus;
   jobId: string;
   results: PipelineResultEntry[];
@@ -164,6 +170,7 @@ function ResultCards({
 
           {result.kind === "table" && (
             <ScientificTablePreview
+  historicalConfiguration={historicalConfiguration}
               backendStatus={backendStatus}
               jobId={jobId}
               result={result}
@@ -218,6 +225,7 @@ function ResultCards({
 }
 
 export function ScientificResultsPanel({
+  historicalConfiguration,
   backendStatus,
   jobId,
   identificationSummary,
@@ -424,6 +432,7 @@ export function ScientificResultsPanel({
 
         {activeTab === "visualizations" && (
           <ResultCards
+  historicalConfiguration={historicalConfiguration}
             backendStatus={backendStatus}
             jobId={jobId}
             results={visualizations}
@@ -436,6 +445,7 @@ export function ScientificResultsPanel({
 
         {activeTab === "tables" && (
           <ResultCards
+  historicalConfiguration={historicalConfiguration}
             backendStatus={backendStatus}
             jobId={jobId}
             results={tables}
@@ -450,6 +460,7 @@ export function ScientificResultsPanel({
 
         {activeTab === "reports" && (
           <ResultCards
+  historicalConfiguration={historicalConfiguration}
             backendStatus={backendStatus}
             jobId={jobId}
             results={reports}
