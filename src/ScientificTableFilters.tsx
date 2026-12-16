@@ -40,6 +40,7 @@ Record<PipelineTableFilterOperator, string> = {
   not_null: "n’est pas nul",
   is_empty: "est vide ou nul",
   not_empty: "est renseigné",
+  not_true: "n'est pas vrai (faux ou NULL)",
 };
 
 function operatorLabel(
@@ -74,6 +75,7 @@ function operatorLabel(
     not_null: "Niveau renseigné",
     is_empty: "Niveau vide ou non renseigné",
     not_empty: "Niveau renseigné",
+    not_true: "n'est pas vrai (faux ou NULL)",
   };
 
   return confidenceOperatorLabels[operator];
@@ -90,6 +92,7 @@ PipelineTableFilterOperator[] = [
   "gte",
   "is_null",
   "not_null",
+  "not_true",
 ];
 
 const textOperators:
@@ -102,6 +105,7 @@ PipelineTableFilterOperator[] = [
   "not_null",
   "is_empty",
   "not_empty",
+  "not_true",
 ];
 
 function isNumericColumn(
@@ -123,7 +127,8 @@ function operatorNeedsValue(
     operator !== "is_null" &&
     operator !== "not_null" &&
     operator !== "is_empty" &&
-    operator !== "not_empty"
+    operator !== "not_empty" &&
+    operator !== "not_true"
   );
 }
 

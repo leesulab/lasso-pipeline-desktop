@@ -514,7 +514,239 @@ export function IdentificationSummaryPanel({
         )}
       </article>
 
-      <article className="sample-summary">
+<div className="evidence-summary-grid">
+
+  <article className="evidence-summary-panel">
+    <header>
+      <h4>Provenance des preuves RT</h4>
+      <p>
+        Origine des références de temps de rétention
+        utilisées pour les candidats identifiés.
+      </p>
+    </header>
+
+    {summary.rtSourceDistribution.length === 0 ? (
+      <div className="scientific-results-empty">
+        Provenance RT non disponible.
+      </div>
+    ) : (
+      <div className="evidence-distribution-list">
+        {summary.rtSourceDistribution.map((entry) => {
+          const labels: Record<string, string> = {
+            obs: "RT observé",
+            pred: "RT prédit",
+            none: "RT indisponible",
+          };
+
+          return (
+            <button
+              type="button"
+              className="evidence-distribution-row"
+              key={entry.source}
+              onClick={() =>
+                onShowFilteredFeatures([
+                  {
+                    column: "rt_source",
+                    operator: "eq",
+                    value: entry.source,
+                  },
+                  {
+                    column: "match_name",
+                    operator: "not_empty",
+                  },
+                ])
+              }
+            >
+              <span>
+                {labels[entry.source] ?? entry.source}
+              </span>
+
+              <strong>
+                {formatInteger(entry.featureCount)}
+                {" features"}
+              </strong>
+
+              <small>
+                {formatInteger(entry.rowCount)}
+                {" candidats"}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+    )}
+  </article>
+
+  <article className="evidence-summary-panel">
+    <header>
+      <h4>Provenance des preuves CCS</h4>
+      <p>
+        Répartition des références expérimentales
+        et prédites.
+      </p>
+    </header>
+
+    {summary.ccsSourceDistribution.length === 0 ? (
+      <div className="scientific-results-empty">
+        Provenance CCS non disponible.
+      </div>
+    ) : (
+      <div className="evidence-distribution-list">
+        {summary.ccsSourceDistribution.map((entry) => {
+          const labels: Record<string, string> = {
+            exp: "CCS expérimental",
+            pred: "CCS prédit",
+            none: "CCS indisponible",
+          };
+
+          return (
+            <button
+              type="button"
+              className="evidence-distribution-row"
+              key={entry.source}
+              onClick={() =>
+                onShowFilteredFeatures([
+                  {
+                    column: "ccs_source",
+                    operator: "eq",
+                    value: entry.source,
+                  },
+                  {
+                    column: "match_name",
+                    operator: "not_empty",
+                  },
+                ])
+              }
+            >
+              <span>
+                {labels[entry.source] ?? entry.source}
+              </span>
+
+              <strong>
+                {formatInteger(entry.featureCount)}
+                {" features"}
+              </strong>
+
+              <small>
+                {formatInteger(entry.rowCount)}
+                {" candidats"}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+    )}
+  </article>
+
+  <article className="evidence-summary-panel">
+    <header>
+      <h4>Contribution du MS2</h4>
+      <p>
+        Utilisation du score spectral pour
+        l'attribution des niveaux de confiance.
+      </p>
+    </header>
+
+    {summary.ms2ConfidenceDistribution.length === 0 ? (
+      <div className="scientific-results-empty">
+        Contribution MS2 non disponible.
+      </div>
+    ) : (
+      <div className="evidence-distribution-list">
+        {summary.ms2ConfidenceDistribution.map((entry) => {
+          const labels: Record<string, string> = {
+            contributive: "MS2 contributif",
+            informative: "MS2 informatif",
+            not_compared: "MS2 non comparé",
+          };
+
+          const filters: PipelineTableFilter[] =
+            entry.status === "contributive"
+              ? [
+                  {
+                    column: "ms2_comparison_performed",
+                    operator: "eq",
+                    value: true,
+                  },
+                  {
+                    column:
+                      "ms2_score_applied_to_confidence",
+                    operator: "eq",
+                    value: true,
+                  },
+                ]
+              : entry.status === "informative"
+                ? [
+                    {
+                      column: "ms2_comparison_performed",
+                      operator: "eq",
+                      value: true,
+                    },
+                    {
+                      column:
+                        "ms2_score_applied_to_confidence",
+                      operator: "eq",
+                      value: false,
+                    },
+                  ]
+                : [
+		    {
+		      column: "ms2_comparison_performed",
+		      operator: "not_true",
+		    },
+		];
+
+          const content = (
+            <>
+              <span>
+                {labels[entry.status] ?? entry.status}
+              </span>
+
+              <strong>
+                {formatInteger(entry.featureCount)}
+                {" features"}
+              </strong>
+
+              <small>
+                {formatInteger(entry.rowCount)}
+                {" candidats"}
+              </small>
+            </>
+          );
+
+          return filters.length > 0 ? (
+            <button
+              type="button"
+              className="evidence-distribution-row"
+              key={entry.status}
+              onClick={() =>
+                onShowFilteredFeatures([
+                  ...filters,
+                  {
+                    column: "match_name",
+                    operator: "not_empty",
+                  },
+                ])
+              }
+            >
+              {content}
+            </button>
+          ) : (
+            <div
+              className="evidence-distribution-row is-static"
+              key={entry.status}
+            >
+              {content}
+            </div>
+          );
+        })}
+      </div>
+    )}
+  </article>
+
+</div>
+
+<article className="sample-summary">
         <header>
           <div>
             <h4>Indicateurs par échantillon</h4>

@@ -625,7 +625,8 @@ export type PipelineTableFilterOperator =
   | "is_null"
   | "not_null"
   | "is_empty"
-  | "not_empty";
+  | "not_empty"
+  | "not_true";
 
 export type PipelineTableFilter = {
   column: string;
@@ -755,6 +756,18 @@ export type ConfidenceDistributionEntry = {
   sublevels: ConfidenceSublevelEntry[];
 };
 
+export type EvidenceDistributionEntry = {
+  source: string;
+  rowCount: number;
+  featureCount: number;
+};
+
+export type MS2ConfidenceDistributionEntry = {
+  status: string;
+  rowCount: number;
+  featureCount: number;
+};
+
 export type MS2StatusDistributionEntry = {
   status: string;
   rowCount: number;
@@ -784,6 +797,10 @@ export type IdentificationResultSummary = {
     SampleIdentificationStatistics[];
   confidenceDistribution:
     ConfidenceDistributionEntry[];
+  rtSourceDistribution: EvidenceDistributionEntry[];
+  ccsSourceDistribution: EvidenceDistributionEntry[];
+  ms2ConfidenceDistribution:
+    MS2ConfidenceDistributionEntry[];
   ms2SummaryAvailable: boolean;
   ms2DatabaseReferenceCount: number;
   ms2ExperimentalSpectrumCount: number;
@@ -834,6 +851,21 @@ type ApiIdentificationResultSummary = {
     ApiSampleIdentificationStatistics[];
   confidence_distribution:
     ApiConfidenceDistributionEntry[];
+  rt_source_distribution?: Array<{
+    source: string;
+    row_count: number;
+    feature_count: number;
+  }>;
+  ccs_source_distribution?: Array<{
+    source: string;
+    row_count: number;
+    feature_count: number;
+  }>;
+  ms2_confidence_distribution?: Array<{
+    status: string;
+    row_count: number;
+    feature_count: number;
+  }>;
   ms2_summary_available: boolean;
   ms2_database_reference_count: number;
   ms2_experimental_spectrum_count: number;
@@ -918,7 +950,28 @@ export async function fetchIdentificationResultSummary(
           })),
         }),
       ),
-    ms2SummaryAvailable:
+    rtSourceDistribution: (
+    summary.rt_source_distribution ?? []
+  ).map((entry) => ({
+    source: entry.source,
+    rowCount: entry.row_count,
+    featureCount: entry.feature_count,
+  })),
+  ccsSourceDistribution: (
+    summary.ccs_source_distribution ?? []
+  ).map((entry) => ({
+    source: entry.source,
+    rowCount: entry.row_count,
+    featureCount: entry.feature_count,
+  })),
+  ms2ConfidenceDistribution: (
+    summary.ms2_confidence_distribution ?? []
+  ).map((entry) => ({
+    status: entry.status,
+    rowCount: entry.row_count,
+    featureCount: entry.feature_count,
+  })),
+  ms2SummaryAvailable:
       summary.ms2_summary_available ?? false,
     ms2DatabaseReferenceCount:
       summary.ms2_database_reference_count ?? 0,
