@@ -1247,6 +1247,92 @@ fn shutdown_pipeline_backend(app: &tauri::AppHandle) {
     }
 }
 
+#[tauri::command]
+fn scan_working_directory(directory: String) -> Result<Vec<String>, String> {
+    let selected = Path::new(&directory);
+
+    if !selected.is_dir() {
+        return Err(format!("Dossier inexistant ou invalide : {}", directory));
+    }
+
+    // Reconnaître les trois points d'entrée possibles.
+    let input_dir = if selected.join("data/input").is_dir() {
+        selected.join("data/input")
+    } else if selected.join("input").is_dir() {
+        selected.join("input")
+    } else {
+        selected.to_path_buf()
+    };
+
+    let categories = [
+        ("samples", &["parquet"][..]),
+        ("blanks", &["parquet"][..]),
+        ("calibration", &["csv"][..]),
+        ("databases", &["h5", "hdf5"][..]),
+    ];
+
+    let mut files = Vec::new();
+
+    // Recherche dans les sous-dossiers standards.
+    for (folder, extensions) in categories {
+        let category_dir = input_dir.join(folder);
+
+        if !category_dir.is_dir() {
+            continue;
+        }
+
+        let entries = fs::read_dir(&category_dir)
+            .map_err(|e| format!("Impossible de lire {} : {e}", category_dir.display()))?;
+
+        for entry in entries {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path();
+
+            if !path.is_file() {
+                continue;
+            }
+
+            let extension = path
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+
+            if extensions.contains(&extension.as_str()) {
+                files.push(path.to_string_lossy().into_owned());
+            }
+        }
+    }
+
+    // Compatibilité avec la sélection d'un dossier simple.
+    if files.is_empty() {
+        let entries = fs::read_dir(&input_dir).map_err(|e| e.to_string())?;
+
+        for entry in entries {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path();
+
+            if !path.is_file() {
+                continue;
+            }
+
+            let extension = path
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+
+            if matches!(extension.as_str(), "parquet" | "csv" | "h5" | "hdf5") {
+                files.push(path.to_string_lossy().into_owned());
+            }
+        }
+    }
+
+    files.sort();
+
+    Ok(files)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
@@ -1259,6 +1345,7 @@ pub fn run() {
             get_pipeline_backend_status,
             stop_pipeline_backend,
             upload_pipeline_file,
+            scan_working_directory,
             read_pipeline_preset,
             write_pipeline_preset,
             open_pipeline_file,

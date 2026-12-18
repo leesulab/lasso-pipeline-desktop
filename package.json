@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
+    "@types/node": "^22.20.8",
     "@types/plotly.js": "^3.0.15",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",

@@ -68,7 +68,10 @@ import {
   selectCalibrationFile,
   selectDatabaseFile,
   selectSampleFiles,
+  selectWorkingDirectory,
+  scanWorkingDirectory,
   type SelectedPipelineFiles,
+  classifyWorkingDirectoryFiles,
 } from "./fileSelection";
 import "./App.css";
 
@@ -211,6 +214,29 @@ function App() {
     );
   const [fileSelectionError, setFileSelectionError] =
     useState<string | null>(null);
+  const [workingDirectory, setWorkingDirectory] =
+    useState<string | null>(null);
+  const [detectedFiles, setDetectedFiles] =
+    useState<string[]>([]);
+  const [selectedCalibrationCandidate, setSelectedCalibrationCandidate] =
+    useState<string>("");
+  const [selectedDatabaseCandidate, setSelectedDatabaseCandidate] =
+    useState<string>("");
+  const classifiedFiles =
+    classifyWorkingDirectoryFiles(detectedFiles);
+	const resolvedFiles: SelectedPipelineFiles = {
+	  calibration: selectedCalibrationCandidate || null,
+	  database: selectedDatabaseCandidate || null,
+	  blanks: classifiedFiles.blanks,
+	  samples: classifiedFiles.samples,
+	};
+  const hasAmbiguousFiles =
+    (classifiedFiles.calibrationCandidates.length > 1 &&
+      !selectedCalibrationCandidate) ||
+    (classifiedFiles.databaseCandidates.length > 1 &&
+      !selectedDatabaseCandidate);
+  const [directoryScanning, setDirectoryScanning] =
+    useState(false);
   const [jobActionPending, setJobActionPending] =
     useState(false);
   const [restartingJobId, setRestartingJobId] =
@@ -356,7 +382,37 @@ function App() {
       setBackendLoading(false);
     }
   }
+async function chooseWorkingDirectory() {
+  setFileSelectionError(null);
 
+  try {
+    const directory = await selectWorkingDirectory();
+
+    if (!directory) {
+      return;
+    }
+
+    setDirectoryScanning(true);
+    setWorkingDirectory(directory);
+    setDetectedFiles([]);
+
+    const files = await scanWorkingDirectory(directory);
+
+    setDetectedFiles(files);
+	const classified = classifyWorkingDirectoryFiles(files);
+
+	setSelectedCalibrationCandidate(
+	  classified.calibration ?? "",
+	);
+	setSelectedDatabaseCandidate(
+	  classified.database ?? "",
+	);
+  } catch (error) {
+    setFileSelectionError(String(error));
+  } finally {
+    setDirectoryScanning(false);
+  }
+}
   async function chooseCalibrationFile() {
     setFileSelectionError(null);
 
@@ -1073,7 +1129,134 @@ function App() {
                       </label>
                     ))}
                   </div>
+		<div className="working-directory-selection">
+  <button
+    type="button"
+    className="file-selection-button"
+    onClick={() => void chooseWorkingDirectory()}
+    disabled={directoryScanning}
+  >
+    <FolderOpen size={17} />
+    <span>
+      <strong>Choisir un dossier de travail</strong>
+      <small>
+        {directoryScanning
+          ? "Analyse du dossier en cours..."
+          : workingDirectory
+            ? getFileName(workingDirectory)
+            : "Détecter les fichiers d'entrée"}
+      </small>
+    </span>
+  </button>
 
+  {workingDirectory && !directoryScanning && (
+    <div className="working-directory-inventory">
+      <p>
+        <strong>{detectedFiles.length}</strong>
+        {" fichier(s) compatible(s) détecté(s)"}
+      </p>
+
+      {detectedFiles.length === 0 ? (
+        <p>Aucun fichier compatible trouvé.</p>
+      ) : (
+        <ul>
+          {detectedFiles.map((file) => (
+            <li key={file} title={file}>
+              {getFileName(file)}
+            </li>
+          ))}
+        </ul>
+      )}
+<div className="working-directory-summary">
+  <p>
+    Échantillons : {classifiedFiles.samples.length}
+  </p>
+  <p>
+    Blanks : {classifiedFiles.blanks.length}
+  </p>
+ <p>
+  Calibration CCS :{" "}
+  {resolvedFiles.calibration
+    ? getFileName(resolvedFiles.calibration)
+    : "Non sélectionnée"}
+</p>
+<p>
+  Base d'identification :{" "}
+  {resolvedFiles.database
+    ? getFileName(resolvedFiles.database)
+    : "Non sélectionnée"}
+</p>
+</div>
+{classifiedFiles.calibrationCandidates.length > 1 && (
+  <label className="working-directory-choice">
+    <span>Choisir la calibration CCS</span>
+    <select
+      value={selectedCalibrationCandidate}
+      onChange={(event) =>
+        setSelectedCalibrationCandidate(event.target.value)
+      }
+    >
+      <option value="">Sélectionner un fichier CSV</option>
+      {classifiedFiles.calibrationCandidates.map((file) => (
+        <option key={file} value={file}>
+          {getFileName(file)}
+        </option>
+      ))}
+    </select>
+  </label>
+)}
+
+{classifiedFiles.databaseCandidates.length > 1 && (
+  <label className="working-directory-choice">
+    <span>Choisir la base d'identification</span>
+    <select
+      value={selectedDatabaseCandidate}
+      onChange={(event) =>
+        setSelectedDatabaseCandidate(event.target.value)
+      }
+    >
+      <option value="">Sélectionner un fichier HDF5</option>
+      {classifiedFiles.databaseCandidates.map((file) => (
+        <option key={file} value={file}>
+          {getFileName(file)}
+        </option>
+      ))}
+    </select>
+  </label>
+)}
+{hasAmbiguousFiles && (
+  <div className="selection-error" role="alert">
+    Plusieurs fichiers de calibration ou bases
+    d'identification ont été détectés.
+    Sélectionne les fichiers appropriés avant
+    de poursuivre.
+  </div>
+)}
+<button
+  type="button"
+  className="file-selection-button"
+  disabled={
+    directoryScanning ||
+    detectedFiles.length === 0 ||
+    hasAmbiguousFiles
+  }
+  onClick={() => {
+    setSelectedFiles(resolvedFiles);
+    setFileSelectionError(null);
+  }}
+>
+  <span>
+    <strong>
+      Utiliser ces fichiers pour l'analyse
+    </strong>
+    <small>
+      Appliquer les fichiers détectés aux quatre catégories
+    </small>
+  </span>
+</button>
+    </div>
+  )}
+</div>
                   <div className="file-selection-grid">
                     <button
                       type="button"

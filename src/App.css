@@ -1044,3 +1044,138 @@ button:disabled {
   pointer-events: auto;
   touch-action: manipulation;
 }
+.working-directory-selection {
+  margin-top: 24px;
+}
+/* Inventaire du dossier de travail */
+
+.working-directory-inventory {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  background: #f8fafc;
+}
+
+.working-directory-inventory > p:first-child {
+  margin: 0 0 14px;
+  color: #0f766e;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.working-directory-inventory > ul {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.working-directory-inventory > ul li {
+  padding: 9px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.working-directory-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.working-directory-summary p {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #ccfbf1;
+  border-radius: 10px;
+  background: #f0fdfa;
+  color: #115e59;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.working-directory-inventory > button {
+  width: 100%;
+  justify-content: center;
+  margin-top: 14px;
+  border-color: #0f766e;
+  background: #0f766e;
+  color: #ffffff;
+}
+
+.working-directory-inventory > button:hover:not(:disabled) {
+  border-color: #115e59;
+  background: #115e59;
+  color: #ffffff;
+}
+
+.working-directory-inventory > button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .working-directory-summary {
+    grid-template-columns: 1fr;
+  }
+}
+.working-directory-summary + .selection-error {
+  margin-bottom: 12px;
+}
+.working-directory-inventory > .file-selection-button {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+.working-directory-inventory > .file-selection-button strong,
+.working-directory-inventory > .file-selection-button small {
+  color: #ffffff;
+}
+
+.working-directory-inventory > .file-selection-button:disabled {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  color: #64748b;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.working-directory-inventory > .file-selection-button:disabled strong,
+.working-directory-inventory > .file-selection-button:disabled small {
+  color: #64748b;
+}
+.working-directory-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 12px 0;
+}
+
+.working-directory-choice span {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.working-directory-choice select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #334155;
+  font: inherit;
+}
+
+.working-directory-choice select:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
