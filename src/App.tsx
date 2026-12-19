@@ -19,6 +19,7 @@ import {
   Settings2,
   Trash2,
   UploadCloud,
+  ScrollText,
 } from "lucide-react";
 import {
   createPipelineJob,
@@ -73,6 +74,7 @@ import {
   type SelectedPipelineFiles,
   classifyWorkingDirectoryFiles,
 } from "./fileSelection";
+import { JobLogsPanel } from "./JobLogsPanel";
 import "./App.css";
 
 type JobStatus =
@@ -81,7 +83,12 @@ type JobStatus =
   | "running"
   | "error"
   | "interrupted";
-type View = "overview" | "new" | "jobs" | "results";
+type View =
+  | "overview"
+  | "new"
+  | "jobs"
+  | "results"
+  | "logs";
 
 const navigation = [
   {
@@ -103,6 +110,11 @@ const navigation = [
     id: "results" as const,
     label: "Résultats",
     icon: Database,
+  },
+  {
+    id: "logs" as const,
+    label: "Journal d'exécution",
+    icon: ScrollText,
   },
 ];
 
@@ -953,6 +965,57 @@ async function chooseWorkingDirectory() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18 }}
           >
+{view === "logs" && (
+  <>
+    <div className="page-heading">
+      <div>
+        <h2>Journal d'exécution</h2>
+        <p>
+          Suivi des opérations et diagnostic des erreurs
+          du moteur scientifique.
+        </p>
+      </div>
+    </div>
+
+    <div className="panel">
+      <label htmlFor="logs-job-selector">
+        Analyse à consulter
+      </label>
+
+      <select
+        id="logs-job-selector"
+        value={selectedResultJobId ?? ""}
+        onChange={(event) =>
+          setSelectedResultJobId(
+            event.target.value || null,
+          )
+        }
+      >
+        <option value="">
+          Sélectionner une analyse
+        </option>
+
+        {jobs.map((job) => (
+          <option key={job.id} value={job.id}>
+            {job.name} ({job.status})
+          </option>
+        ))}
+      </select>
+    </div>
+
+    {selectedResultJobId ? (
+      <JobLogsPanel
+        backendStatus={backendStatus}
+        jobId={selectedResultJobId}
+      />
+    ) : (
+      <div className="scientific-results-empty">
+        Sélectionnez une analyse pour consulter
+        son journal d'exécution.
+      </div>
+    )}
+  </>
+)}
             {view === "overview" && (
               <>
                 <div className="page-heading">

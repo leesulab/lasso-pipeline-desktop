@@ -1,0 +1,88 @@
+.job-logs-panel {
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  background: #f8fafc;
+}
+
+.job-logs-panel header h3 {
+  margin: 0;
+  color: #0f766e;
+}
+
+.job-logs-panel header p {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.job-logs-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.job-logs-controls input[type="search"] {
+  min-width: 200px;
+  flex: 1;
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+}
+
+.job-logs-controls label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: #334155;
+}
+
+.job-logs-output {
+  height: 440px;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid #334155;
+  border-radius: 11px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.job-logs-output pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+.job-logs-mode {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.job-logs-mode button {
+  padding: 9px 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.job-logs-mode button.active {
+  border-color: #0f766e;
+  background: #0f766e;
+  color: #ffffff;
+}
+
+.job-logs-mode button:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}

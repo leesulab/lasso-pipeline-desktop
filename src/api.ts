@@ -27,6 +27,8 @@ export type PipelineJob = {
   workingDir: string;
 };
 
+export type JobLogMode = "console" | "diagnostic";
+
 type ApiJobResponse = {
   job_id: string;
   status: PipelineJobStatus;
@@ -143,6 +145,37 @@ export async function fetchPipelineJobs(
   );
 
   return jobs.map(mapJob);
+}
+
+export type PipelineJobLogs = {
+  content: string;
+  nextOffset: number;
+  hasMore: boolean;
+};
+
+type ApiJobLogsResponse = {
+  content: string;
+  next_offset: number;
+  has_more: boolean;
+};
+
+export async function fetchJobLogs(
+  backend: BackendStatus,
+  jobId: string,
+  offset = 0,
+  mode: JobLogMode = "console",
+): Promise<PipelineJobLogs> {
+  const response = await apiRequest<ApiJobLogsResponse>(
+    backend,
+    `/api/v1/jobs/${encodeURIComponent(jobId)}/logs` +
+      `?offset=${offset}&mode=${mode}`,
+  );
+
+  return {
+    content: response.content,
+    nextOffset: response.next_offset,
+    hasMore: response.has_more,
+  };
 }
 
 export async function createPipelineJob(

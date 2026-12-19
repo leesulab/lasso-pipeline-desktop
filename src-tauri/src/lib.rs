@@ -252,6 +252,8 @@ fn spawn_packaged_backend(
             "--jobs-dir",
             &jobs_directory.display().to_string(),
         ])
+        .env("PYTHONUTF8", "1")
+        .env("PYTHONIOENCODING", "utf-8")
         .set_process_group(true)
         .kill_on_drop(true);
 
